@@ -1,0 +1,1062 @@
+% Revision deck for Software Foundations, Vol. 1 (Logical Foundations).
+% Build:  lualatex RevisionSlides.tex   (run twice for the outline)
+% Fonts:  STIX Two Text / STIX Two Math (text, math), Lilex (code).
+% Definitions and theorem statements are copied from the chapter .v files;
+% "Your proof" slides are copied verbatim from your solutions.
+
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usefonttheme{professionalfonts}
+\usefonttheme{serif}
+\usepackage{fontspec}
+\usepackage{unicode-math}
+\setmainfont{STIX Two Text}
+\setmathfont{STIX Two Math}
+\setmonofont{Lilex}[Scale=MatchLowercase]
+
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{xcolor}
+
+\definecolor{inkBlue}{HTML}{1F3A5F}
+\definecolor{accentRed}{HTML}{A23B2A}
+\definecolor{tacticGreen}{HTML}{2E6B3A}
+\definecolor{commentGray}{HTML}{6B6B6B}
+\definecolor{codeBg}{HTML}{F6F4EF}
+
+\setbeamercolor{frametitle}{fg=inkBlue}
+\setbeamercolor{title}{fg=inkBlue}
+\setbeamercolor{structure}{fg=inkBlue}
+\setbeamercolor{alerted text}{fg=accentRed}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \hfill\usebeamerfont{footline}\color{commentGray}%
+  \insertsection\quad\insertframenumber\,/\,\inserttotalframenumber\hspace{1.2em}\vspace{0.6em}}
+\setbeamertemplate{itemize items}{\color{inkBlue}\textbullet}
+
+\lstdefinelanguage{Rocq}{
+  morekeywords=[1]{Inductive,Fixpoint,Definition,Theorem,Lemma,Example,Proof,
+    Qed,Defined,Admitted,match,with,end,fun,fix,forall,exists,if,then,else,let,
+    in,Type,Prop,Set,Compute,Check,Notation,Arguments,Require,Import,Export,
+    From,Module,End,Print,Search,Goal},
+  morekeywords=[2]{intros,intro,simpl,reflexivity,rewrite,destruct,induction,
+    apply,exact,assert,specialize,generalize,dependent,injection,discriminate,
+    unfold,symmetry,transitivity,f_equal,pose,proof,eqn,as,assumption,replace},
+  sensitive=true,
+  morecomment=[n]{(*}{*)},
+  morestring=[b]",
+}
+
+\lstset{
+  language=Rocq,
+  basicstyle=\ttfamily\small,
+  keywordstyle=[1]\color{inkBlue}\bfseries,
+  keywordstyle=[2]\color{tacticGreen},
+  commentstyle=\color{commentGray}\itshape,
+  stringstyle=\color{accentRed},
+  backgroundcolor=\color{codeBg},
+  columns=fullflexible,
+  keepspaces=true,
+  frame=none,
+  xleftmargin=0.5em,
+  framexleftmargin=0.5em,
+  aboveskip=0.4em,
+  belowskip=0.4em,
+  showstringspaces=false,
+  upquote=true,
+}
+
+% Delimiter is ^ because Rocq code uses ! (rewrite !lemma) and | (patterns).
+\newcommand{\code}[1]{\lstinline[basicstyle=\ttfamily]^#1^}
+\newcommand{\insight}{\textcolor{accentRed}{\textbf{Insight}}}
+
+\title{Logical Foundations — Revision Deck}
+\subtitle{Basics · Induction · Lists · Poly · Tactics}
+\date{}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Roadmap}
+  \begin{columns}[T]
+    \column{0.48\textwidth}
+    \begin{enumerate}
+      \item Basics \hfill $\checkmark$
+      \item Induction \hfill $\checkmark$
+      \item Lists \hfill $\checkmark$
+      \item Poly \hfill $\checkmark$
+      \item Tactics \hfill $\checkmark$
+      \item Logic \hfill \emph{in progress}
+      \item IndProp
+      \item Maps
+      \item ProofObjects
+    \end{enumerate}
+    \column{0.48\textwidth}
+    \begin{enumerate}\setcounter{enumi}{9}
+      \item IndPrinciples
+      \item CurryHoward
+      \item Rel
+      \item Imp
+      \item ImpParser
+      \item ImpCEvalFun
+      \item Extraction
+      \item Auto
+      \item AltAuto
+    \end{enumerate}
+  \end{columns}
+  \vspace{0.6em}
+  \small Build and grade a chapter:\\
+  \code{rocq compile -Q . LF X.v && rocq compile -Q . LF XTest.v}
+\end{frame}
+
+% =====================================================================
+\section{Basics}
+
+\begin{frame}[fragile]{Basics: data and functions}
+  A type is defined by listing its \alert{constructors}; functions
+  pattern-match on them.
+\begin{lstlisting}
+Inductive day : Type :=
+  | monday | tuesday | wednesday | thursday | friday
+  | saturday | sunday.
+
+Definition next_working_day (d:day) : day :=
+  match d with
+  | monday => tuesday   | tuesday => wednesday
+  | wednesday => thursday | thursday => friday
+  | friday => monday    | saturday => monday
+  | sunday => monday
+  end.
+
+Compute (next_working_day friday).          (* = monday *)
+Example test_next_working_day:
+  (next_working_day (next_working_day saturday)) = tuesday.
+Proof. simpl. reflexivity. Qed.
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Basics: booleans, \texttt{Check}, new types from old}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+\begin{lstlisting}
+Inductive bool : Type :=
+  | true
+  | false.
+
+Definition negb (b:bool) : bool :=
+  match b with
+  | true => false
+  | false => true
+  end.
+
+Notation "x && y" := (andb x y).
+Notation "x || y" := (orb x y).
+\end{lstlisting}
+    \column{0.48\textwidth}
+\begin{lstlisting}
+Inductive rgb : Type :=
+  | red | green | blue.
+
+Inductive color : Type :=
+  | black | white
+  | primary (p : rgb).
+
+Check negb.   (* bool -> bool *)
+\end{lstlisting}
+    \small
+    \begin{itemize}
+      \item \code{if b then x else y} works for \emph{any} type with two
+        constructors (first one = “true”).
+      \item Constructor arguments let types nest: \code{primary red}.
+      \item \code{Module} \dots \code{End} scopes names.
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Basics: natural numbers}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+\begin{lstlisting}
+Inductive nat : Type :=
+  | O
+  | S (n : nat).
+(* 3 is S (S (S O)) -- unary *)
+
+Fixpoint even (n:nat) : bool :=
+  match n with
+  | O        => true
+  | S O      => false
+  | S (S n') => even n'
+  end.
+\end{lstlisting}
+    \column{0.48\textwidth}
+    \small
+    \begin{itemize}
+      \item \code{Fixpoint} = recursive definition.
+      \item Rocq demands \alert{structural recursion}: each recursive
+        call is on a strict sub-term (\code{n'} inside \code{S (S n')}).
+        That guarantees termination.
+      \item Arithmetic: \code{plus}, \code{mult}, \code{minus}
+        written \code{+ * -}.
+      \item Comparisons return \code{bool}:\\
+        \code{n =? m} (\code{eqb}),\; \code{n <=? m} (\code{leb}).
+      \item \code{S} is a constructor: it doesn't compute, it
+        \emph{builds}. \code{pred} undoes it by matching.
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Basics: proof by simplification and rewriting}
+\begin{lstlisting}
+Theorem plus_O_n : forall n : nat, 0 + n = n.
+Proof.
+  intros n. simpl. reflexivity.  Qed.
+
+Theorem plus_id_example : forall n m:nat,
+  n = m ->
+  n + n = m + m.
+Proof.
+  intros n m.
+  intros H.          (* H : n = m *)
+  rewrite -> H.      (* replace n by m in the goal *)
+  reflexivity.  Qed.
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \code{intros}: move \code{forall}-variables and premises into the context.
+    \item \code{simpl}: compute; \code{reflexivity}: close \code{e = e}
+      (it also simplifies).
+    \item \code{rewrite -> H} uses \code{H : a = b} left-to-right;
+      \code{rewrite <- H} right-to-left. Works with lemmas too.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Basics: proof by case analysis}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
+Theorem plus_1_neq_0 : forall n : nat,
+  (n + 1) =? 0 = false.
+Proof.
+  intros n. destruct n as [| n'] eqn:E.
+  - reflexivity.     (* n = 0     *)
+  - reflexivity.     (* n = S n'  *)
+Qed.
+\end{lstlisting}
+    \small
+    \begin{itemize}
+      \item \code{as [| n']}: names per constructor; \code{|}
+        separates the cases.
+      \item \code{eqn:E} records the case in the context.
+      \item Bullets \code{- + *} focus one subgoal each.
+      \item \code{intros [|n]} = intro + destruct.
+    \end{itemize}
+    \column{0.48\textwidth}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
+Theorem andb_commutative : forall b c,
+  andb b c = andb c b.
+Proof.
+  intros b c. destruct b eqn:Eb.
+  - destruct c eqn:Ec.
+    + reflexivity.
+    + reflexivity.
+  - destruct c eqn:Ec.
+    + reflexivity.
+    + reflexivity.
+Qed.
+\end{lstlisting}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Basics: binary numerals}
+  \begin{columns}[T]
+    \column{0.45\textwidth}
+\begin{lstlisting}
+Inductive bin : Type :=
+  | Z
+  | B0 (n : bin)
+  | B1 (n : bin).
+
+Fixpoint incr (m:bin) : bin :=
+  match m with
+  | Z => B1 Z
+  | B0 n => B1 n
+  | B1 n => B0 (incr n)
+  end.
+\end{lstlisting}
+    \column{0.53\textwidth}
+\begin{lstlisting}
+Fixpoint bin_to_nat (m:bin) : nat :=
+  match m with
+  | Z => 0
+  | B0 n => 2 * (bin_to_nat n)
+  | B1 n => 1 + 2 * bin_to_nat n
+  end.
+\end{lstlisting}
+    \small
+    \begin{itemize}
+      \item Least significant bit first: \code{B0 (B1 Z)} is 2.
+      \item Revisited in Induction, where you prove \code{incr} and
+        \code{bin_to_nat} agree.
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Insight: \texttt{Qed} vs \texttt{Defined}}
+  Functions can even be built with tactics. The ending decides whether
+  the body can be used for computation.
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
+Fixpoint doubleD (n : nat) : nat.
+Proof.
+  destruct n as [| n'].
+  - exact 0.
+  - exact (S (S (doubleD n'))).
+Defined.
+
+Compute doubleD 3.   (* = 6 *)
+\end{lstlisting}
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    & \code{Defined} & \code{Qed} \\
+    \midrule
+    \code{unfold}, \code{simpl}, \code{Compute} & work & stuck \\
+    \code{Transparent} & — & refused: “declared opaque” \\
+    \code{Print} & shows body & still shows body \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.3em}
+  Theorems end in \code{Qed}: later proofs depend only on the
+  \emph{statement}, so the proof can change freely.
+\end{frame}
+
+% =====================================================================
+\section{Induction}
+
+\begin{frame}[fragile]{Induction: separate compilation}
+\begin{lstlisting}
+From LF Require Export Basics.
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item Each chapter loads the \emph{compiled} previous chapter
+      (\code{Basics.vo}).
+    \item \code{-Q . LF} maps this folder to the logical name \code{LF}.
+    \item Rocq 9.2: \code{rocq compile} replaces \code{coqc};
+      \code{rocq doc} replaces \code{coqdoc}.
+    \item Edited an earlier chapter? Recompile it before the next one.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Induction: why \texttt{destruct} is not enough}
+\begin{lstlisting}
+Theorem add_0_r_firsttry : forall n:nat,
+  n + 0 = n.
+\end{lstlisting}
+  \small
+  \code{simpl} is stuck: \code{+} recurses on its \emph{first}
+  argument, and \code{n} is unknown. \code{destruct n} gives a case
+  \code{S n' + 0 = S n'}, which needs the same fact for \code{n'} —
+  and so on forever.
+\begin{lstlisting}
+Theorem add_0_r : forall n:nat, n + 0 = n.
+Proof.
+  intros n. induction n as [| n' IHn'].
+  - (* n = 0 *)    reflexivity.
+  - (* n = S n' *) simpl. rewrite -> IHn'. reflexivity.  Qed.
+\end{lstlisting}
+  \begin{itemize}
+    \item Goals: $P(0)$, and $P(n') \Rightarrow P(S\,n')$.
+    \item \code{IHn'} is the induction hypothesis $P(n')$.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Induction: the arithmetic toolbox}
+\begin{lstlisting}
+Theorem mul_0_r : forall n:nat, n * 0 = 0.
+Theorem plus_n_Sm : forall n m : nat,
+  S (n + m) = n + (S m).
+Theorem add_comm : forall n m : nat,
+  n + m = m + n.
+Theorem add_assoc : forall n m p : nat,
+  n + (m + p) = (n + m) + p.
+Lemma double_plus : forall n, double n = n + n .
+Theorem eqb_refl : forall n : nat,
+  (n =? n) = true.
+Theorem add_shuffle3 : forall n m p : nat,
+  n + (m + p) = m + (n + p).
+Theorem mul_comm : forall m n : nat,
+  m * n = n * m.
+\end{lstlisting}
+  \small Revision drill: re-prove each statement in your head, naming the
+  induction variable and the lemma each step rewrites with.
+\end{frame}
+
+\begin{frame}[fragile]{Your proof: \texttt{add\_comm}}
+\begin{lstlisting}
+Theorem add_comm : forall n m : nat,
+  n + m = m + n.
+Proof.
+  induction n as [|n].
+  - intro m. rewrite (add_0_r m). reflexivity.
+  - intro m. simpl. rewrite <- plus_n_Sm, (IHn m). reflexivity.
+Qed.
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item Induction on \code{n} \emph{before} introducing \code{m}:
+      \code{IHn} stays \code{forall m}, so it can be used at any \code{m}.
+    \item Base case needs \code{add_0_r}; step case needs
+      \code{plus_n_Sm} to move the \code{S}.
+    \item \code{rewrite <- a, b} chains rewrites;
+      \code{(IHn m)} instantiates a hypothesis inline.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Induction: proofs within proofs, informal proofs}
+\begin{lstlisting}
+Theorem plus_rearrange : forall n m p q : nat,
+  (n + m) + (p + q) = (m + n) + (p + q).
+Proof.
+  intros n m p q.
+  replace (n + m) with (m + n).
+  - reflexivity.
+  - rewrite add_comm. reflexivity.
+Qed.
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \code{replace e1 with e2}: two subgoals, the goal with
+      \code{e2} in place of \code{e1}, and \code{e1 = e2}. A plain
+      \code{rewrite add_comm} would hit the \emph{outer} \code{+}.
+    \item \code{assert (H: e)} is the other way to prove a fact in
+      place: a named local lemma.
+    \item Informal proof template: “By induction on \emph{n}.
+      \emph{Base}: show $P(0)$. \emph{Step}: assume IH $P(n')$, show
+      $P(S\,n')$.” State the IH explicitly, with its quantifiers.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Induction: \texttt{nat} \texorpdfstring{$\leftrightarrow$}{<->} \texttt{bin}}
+\begin{lstlisting}
+Theorem bin_to_nat_pres_incr : forall b : bin,
+  bin_to_nat (incr b) = 1 + bin_to_nat b.
+Proof.
+  induction b.
+  - reflexivity.
+  - reflexivity.
+  - simpl. rewrite IHb. simpl. reflexivity.
+Qed.
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \code{nat_bin_nat}: going \code{nat -> bin -> nat} is the identity.
+    \item \code{bin -> nat -> bin} is \alert{not}: \code{B0 Z} and
+      \code{Z} both mean 0 (leading zeros). Fix: a \code{normalize}
+      function, then \code{bin_nat_bin} holds up to normalization.
+    \item Lesson: an “obvious” round-trip can be false; Rocq finds the
+      exceptional case.
+  \end{itemize}
+\end{frame}
+
+% =====================================================================
+\section{Lists}
+
+\begin{frame}[fragile]{Lists: pairs}
+\begin{lstlisting}
+Inductive natprod : Type :=
+  | pair (n1 n2 : nat).
+
+Notation "( x , y )" := (pair x y).
+
+Theorem surjective_pairing : forall (p : natprod),
+  p = (fst p, snd p).
+Proof.
+  intros p. destruct p as [n m]. simpl. reflexivity.  Qed.
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \code{fst}, \code{snd} project; \code{swap_pair} flips.
+    \item \code{simpl} can't reduce \code{fst p} for an unknown
+      \code{p}. \code{destruct p} exposes the single constructor, and
+      then everything computes. Only one case: \code{[n m]}, with no
+      \code{|}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Lists: \texttt{natlist}}
+\begin{lstlisting}
+Inductive natlist : Type :=
+  | nil
+  | cons (n : nat) (l : natlist).
+
+Notation "x :: l" := (cons x l) (at level 60, right associativity).
+Notation "[ ]" := nil.
+Notation "[ x ; .. ; y ]" := (cons x .. (cons y nil) ..).
+Notation "x ++ y" := (app x y) (right associativity, at level 60).
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item Core functions: \code{repeat}, \code{length}, \code{app}
+      (\code{++}), \code{hd}, \code{tl}, \code{rev}.
+    \item Bags (multisets) as lists: \code{count}, \code{sum},
+      \code{add}, \code{member}, \code{remove_one}.
+    \item \code{Search} finds lemmas by pattern:
+      \code{Search (_ + _ = _ + _).}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Lists: induction on lists}
+  Same shape as on numbers: case \code{[]}, case \code{h :: t} with an
+  IH for \code{t}.
+\begin{lstlisting}
+Theorem app_assoc : forall l1 l2 l3 : natlist,
+  (l1 ++ l2) ++ l3 = l1 ++ (l2 ++ l3).
+Proof.
+  intros l1 l2 l3. induction l1 as [| n l1' IHl1'].
+  - reflexivity.
+  - simpl. rewrite -> IHl1'. reflexivity.  Qed.
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item Induct on the list that the function recurses on (\code{++}
+      recurses on its left argument).
+    \item \code{rev_length} gets stuck on
+      \code{length (rev l' ++ [n])}. The fix is to \emph{discover} the
+      general lemma \code{app_length} and prove it first.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Your proofs: \texttt{rev\_app\_distr}, \texttt{rev\_involutive}}
+\begin{lstlisting}
+Theorem rev_app_distr: forall l1 l2 : natlist,
+  rev (l1 ++ l2) = rev l2 ++ rev l1.
+Proof.
+  intros l1 l2.
+  induction l1.
+  - simpl. rewrite app_nil_r. reflexivity.
+  - simpl. rewrite IHl1. rewrite app_assoc. reflexivity.
+Qed.
+
+Theorem rev_involutive : forall l : natlist,
+  rev (rev l) = l.
+Proof.
+  induction l.
+  - reflexivity.
+  - simpl. rewrite rev_app_distr, IHl. reflexivity.
+Qed.
+\end{lstlisting}
+  \small A chain of helpers: \code{app_nil_r}, \code{app_assoc} $\to$
+  \code{rev_app_distr} $\to$ \code{rev_involutive}.
+\end{frame}
+
+\begin{frame}[fragile]{Lists: options and partial maps}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+\begin{lstlisting}
+Inductive natoption : Type :=
+  | Some (n : nat)
+  | None.
+
+Fixpoint nth_error (l:natlist)
+    (n:nat) : natoption :=
+  match l with
+  | nil => None
+  | a :: l' =>
+      match n with
+      | O => Some a
+      | S n' => nth_error l' n'
+      end
+  end.
+\end{lstlisting}
+    \column{0.48\textwidth}
+\begin{lstlisting}
+Inductive id : Type :=
+  | Id (n : nat).
+
+Inductive partial_map : Type :=
+  | empty
+  | record (i : id) (v : nat)
+           (m : partial_map).
+\end{lstlisting}
+    \small
+    \begin{itemize}
+      \item Options make failure explicit, without a fake default
+        value.
+      \item \code{update} adds a record at the front; \code{find}
+        returns the newest binding.
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Poly}
+
+\begin{frame}[fragile]{Poly: polymorphic lists}
+\begin{lstlisting}
+Inductive list (X:Type) : Type :=
+  | nil
+  | cons (x : X) (l : list X).
+
+Check list : Type -> Type.
+Check (nil nat) : list nat.
+Check nil : forall X : Type, list X.
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \code{list} is a function from types to types.
+    \item \code{nil} and \code{cons} take the element type as their
+      first argument.
+    \item \code{X} goes before the colon, so it is a fixed parameter of
+      the whole type, not an index.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Poly: implicit arguments}
+\begin{lstlisting}
+Arguments nil {X}.
+Arguments cons {X}.
+
+Fixpoint length {X : Type} (l : list X) : nat := ...
+
+Check @nil : forall X : Type, list X.   (* @: all arguments explicit *)
+Definition mynil' := @nil nat.
+Fail Definition mynil := nil.      (* X can't be inferred *)
+Definition mynil : list nat := nil.
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \emph{Type inference}: omit annotations Rocq can work out.
+    \item \emph{Type synthesis}: write \code{_} for an argument and
+      let Rocq fill it in.
+    \item \code{\{X\}} or \code{Arguments}: the argument is always
+      inferred. \code{@f} turns it back off.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Poly: pairs and options}
+\begin{lstlisting}
+Inductive prod (X Y : Type) : Type :=
+| pair (x : X) (y : Y).
+
+Arguments pair {X} {Y}.
+
+Notation "( x , y )" := (pair x y).
+Notation "X * Y" := (prod X Y) : type_scope.
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \code{X * Y} is a \emph{type}; \code{(x, y)} is a
+      \emph{value}. \code{: type_scope} keeps \code{*} from clashing
+      with multiplication.
+    \item \code{combine : list X -> list Y -> list (X*Y)}; \code{split}
+      goes the other way. \code{combine} silently drops extra
+      elements, which is why \code{split_combine} needs
+      \code{length l1 = length l2}.
+    \item \code{option X} generalizes \code{natoption}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Poly: higher-order functions}
+\begin{lstlisting}
+Fixpoint filter {X : Type} (test : X->bool) (l : list X) : list X :=
+  match l with
+  | [] => []
+  | h :: t =>
+    if test h then h :: (filter test t)
+    else filter test t
+  end.
+
+Fixpoint map {X Y : Type} (f : X->Y) (l : list X) : list Y :=
+  match l with
+  | []     => []
+  | h :: t => (f h) :: (map f t)
+  end.
+\end{lstlisting}
+  \small Anonymous functions: \code{filter (fun n => n =? 2) l}.
+\end{frame}
+
+\begin{frame}[fragile]{Poly: fold}
+\begin{lstlisting}
+Fixpoint fold {X Y: Type} (f : X -> Y -> Y) (l : list X) (b : Y)
+                         : Y :=
+  match l with
+  | nil => b
+  | h :: t => f h (fold f t b)
+  end.
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \code{fold f [x1; x2; x3] b} $=$ \code{f x1 (f x2 (f x3 b))}:
+      replace each \code{::} with \code{f} and \code{[]} with \code{b}.
+    \item Many list functions are folds: \code{length}, \code{map}
+      (\code{fold_length}, \code{fold_map}).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Your proof: \texttt{map\_rev}}
+\begin{lstlisting}
+Theorem map_rev : forall (X Y : Type) (f : X -> Y) (l : list X),
+  map f (rev l) = rev (map f l).
+Proof.
+  induction l.
+  - reflexivity.
+  - simpl. rewrite map_distr, IHl. reflexivity.
+Qed.
+\end{lstlisting}
+  \small \code{map_distr} is the helper lemma (\code{map} over
+  \code{++}), the same pattern as \code{rev_app_distr}.
+\end{frame}
+
+\begin{frame}[fragile]{Your proof: \texttt{fold\_map}}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
+Definition fold_map {X Y: Type} (f: X -> Y) (l: list X) : list Y :=
+  fold (fun x acc => f x :: acc) l [].
+
+Theorem fold_map_correct : forall (X Y : Type) (f : X -> Y) (l : list X),
+  fold_map f l = map f l.
+Proof.
+  induction l.
+  - reflexivity.
+  - simpl. unfold fold_map in *. simpl. rewrite IHl. reflexivity.
+Qed.
+\end{lstlisting}
+  \small \code{unfold fold_map in *} unfolds in the goal \emph{and}
+  every hypothesis, including \code{IHl}. Graded manually; the statement
+  is the one the exercise asks for.
+\end{frame}
+
+\begin{frame}[fragile]{Poly: functions that build functions}
+  \small
+  \begin{itemize}
+    \item Every Rocq function takes exactly \emph{one} argument.
+      \code{X -> Y -> Z} means \code{X -> (Y -> Z)}.
+    \item Partial application: \code{plus 3 : nat -> nat}.
+    \item \code{prod_curry : (X * Y -> Z) -> X -> Y -> Z} and
+      \code{prod_uncurry} convert between the two styles;
+      \code{uncurry_curry} and \code{curry_uncurry} show they are
+      inverses.
+  \end{itemize}
+  \vspace{0.3em}
+  \insight: there is no \code{function} keyword as in OCaml. The
+  closest equivalent is an anonymous \code{fix}:
+\begin{lstlisting}
+Definition len2 {X : Type} : list X -> nat :=
+  fix go l := match l with nil => 0 | cons _ t => S (go t) end.
+\end{lstlisting}
+  Trap: \code{fun true => false} \alert{binds a variable named}
+  \code{true}. It is the constant \code{false} function, not a match.
+\end{frame}
+
+\begin{frame}[fragile]{Poly: Church numerals}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
+Definition cnat := forall X : Type, (X -> X) -> X -> X.
+
+Definition zero : cnat := fun (X : Type) (f : X -> X) (x : X) => x.
+Definition one  : cnat := fun (X : Type) (f : X -> X) (x : X) => f x.
+Definition two  : cnat := fun (X : Type) (f : X -> X) (x : X) => f (f x).
+
+Definition scc (n : cnat) : cnat :=
+  fun (X : Type) (f : X -> X) (x : X) => f (n X f x).
+Definition plus (n m : cnat) : cnat :=
+  fun X f x => n X f (m X f x).
+Definition mult (n m : cnat) : cnat :=
+  fun X f x => n X (m X f) x.
+Definition exp (n m : cnat) : cnat :=
+  fun X f x => (m _ (n X) f) x.
+\end{lstlisting}
+  \small A numeral \emph{is} “do it $n$ times”: \code{n X f x}
+  $= f^n(x)$.
+\end{frame}
+
+\begin{frame}[fragile]{Insight: why \texttt{exp} works}
+  \small
+  \code{n X : (X -> X) -> (X -> X)} sends $f \mapsto f^n$. It means
+  “raise to the $n$-th power”.
+
+  \vspace{0.3em}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \code{plus n m} & \code{n X f (m X f x)} & $f^m$, then $f^n$ more: $f^{n+m}$ \\
+    \code{mult n m} & \code{n X (m X f) x} & iterate the function $f^m$, $n$ times: $f^{nm}$ \\
+    \code{exp n m} & \code{m _ (n X) f x} & iterate “power $n$”, $m$ times: $f^{n^m}$ \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.3em}
+  $f \mapsto f^n \mapsto f^{n^2} \mapsto \dots \mapsto f^{n^m}$.
+  The \code{_} is \code{X -> X}: \code{m} iterates over
+  \emph{functions}. That is only allowed because \code{cnat}
+  quantifies over \emph{every} type.
+\begin{lstlisting}
+Definition exp' (n m : cnat) : cnat := fun X => m (X -> X) (n X).
+Example same : forall n m, exp n m = exp' n m.
+Proof. reflexivity. Qed.
+\end{lstlisting}
+\end{frame}
+
+% =====================================================================
+\section{Tactics}
+
+\begin{frame}[fragile]{Tactics: \texttt{apply}}
+\begin{lstlisting}
+Theorem silly2 : forall (n m o p : nat),
+  n = m ->
+  (n = m -> [n;o] = [m;p]) ->
+  [n;o] = [m;p].
+Proof.
+  intros n m o p eq1 eq2.
+  apply eq2. apply eq1.  Qed.
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \code{apply H}: if \code{H}'s conclusion matches the goal,
+      the goal becomes \code{H}'s premises (\emph{backward} reasoning).
+    \item \code{apply H in H'}: \emph{forward} reasoning on a
+      hypothesis.
+    \item \code{apply trans_eq with (m := ...)}: supply a variable
+      that can't be read off the goal.
+    \item \code{symmetry} flips \code{a = b}; \code{transitivity y}
+      splits \code{x = z}.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Tactics: \texttt{injection} and \texttt{discriminate}}
+  Constructors are \alert{injective} and \alert{disjoint}.
+\begin{lstlisting}
+Theorem S_injective : forall (n m : nat),
+  S n = S m ->
+  n = m.
+
+Theorem discriminate_ex1 : forall (n m : nat),
+  false = true ->
+  n = m.
+Proof.
+  intros n m contra. discriminate contra.  Qed.
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \code{injection H as H1}: from \code{S n = S m}, get
+      \code{H1 : n = m}.
+    \item \code{discriminate H}: \code{H} equates different
+      constructors, so the goal is solved, whatever it is
+      (\emph{principle of explosion}).
+    \item \code{discriminate} simplifies the hypothesis itself, so no
+      \code{simpl in H} is needed first.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Tactics: \texttt{f\_equal}}
+\begin{lstlisting}
+Theorem f_equal : forall (A B : Type) (f: A -> B) (x y: A),
+  x = y -> f x = f y.
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item \emph{Lemma}: push a known equation through a function.
+    \item \emph{Tactic} \code{f_equal}: turns \code{f x = g y} into
+      \code{f = g} and \code{x = y}. It closes easy subgoals itself, so
+      check what's left.
+  \end{itemize}
+  \insight: the book's \code{f_equal} (\code{Tactics.v}) takes
+  \code{A} and \code{B} \alert{explicitly}. Rocq's own version infers
+  them.
+\begin{lstlisting}
+apply (f_equal _ _ discriminate_list) in contra.   (* book's *)
+apply (Logic.f_equal discriminate_list) in contra. (* Rocq's *)
+\end{lstlisting}
+  \code{Check} prints the same type for both; only the implicit-argument
+  status differs.
+\end{frame}
+
+\begin{frame}[fragile]{Tactics: specializing hypotheses}
+\begin{lstlisting}
+Theorem specialize_example: forall n,
+     (forall m, m*n = 0)
+  -> n = 0.
+Proof.
+  intros n H.
+  specialize H with (m := 1).   (* H : 1 * n = 0 *)
+  rewrite mult_1_l in H.
+  apply H. Qed.
+\end{lstlisting}
+  \small
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    \code{specialize H with (m := 1)} & replaces \code{H} with \code{1 * n = 0} \\
+    \code{pose proof (H 1) as H} & identical result \\
+    \code{pose proof (H 1) as H1} & keeps general \code{H}, adds \code{H1} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.3em}
+  \insight: a proof of \code{forall i, P i} is a \emph{function}.
+  \code{h 0} applies it, as in \code{discriminate (h 0)}.
+  (Explained properly in ProofObjects.)
+\end{frame}
+
+\begin{frame}[fragile]{Tactics: varying the induction hypothesis}
+  \small Whatever is in the context when you run \code{induction} stays
+  \alert{fixed} in the IH.
+\begin{lstlisting}
+Theorem double_injective_FAILED : forall n m,
+  double n = double m ->
+  n = m.
+Proof.
+  intros n m. induction n as [| n' IHn'].
+  (* IHn' : double n' = double m -> n' = m   -- m is fixed! *)
+\end{lstlisting}
+  Fix: induct before introducing \code{m}, or put it back with
+  \code{generalize dependent}:
+\begin{lstlisting}
+(* before:  n, m : nat;  H : n + 1 = m  |-  m = S n          *)
+generalize dependent m.
+(* after:   n : nat  |-  forall m : nat, n + 1 = m -> m = S n *)
+\end{lstlisting}
+  “Dependent”: hypotheses that mention \code{m} (here \code{H}) move
+  back into the goal too.
+\end{frame}
+
+\begin{frame}[fragile]{Your proof: \texttt{nth\_error\_after\_last}}
+\begin{lstlisting}
+Theorem nth_error_after_last: forall (n : nat) (X : Type) (l : list X),
+  length l = n ->
+  nth_error l n = None.
+Proof.
+  intros n X l h.
+  generalize dependent n.
+  induction l.
+  - reflexivity.
+  - intros n h1. destruct n.
+    + discriminate h1.
+    + simpl. simpl in h1.
+      injection h1.
+      apply IHl.
+Qed.
+\end{lstlisting}
+  \small \code{n} is quantified \emph{before} \code{l}, so you must
+  \code{intros} it to reach \code{l}, then put it back. Result:
+  \code{IHl : forall n, length l = n -> nth_error l n = None}.
+\end{frame}
+
+\begin{frame}[fragile]{Tactics: \texttt{destruct} on compound expressions}
+\begin{lstlisting}
+Definition sillyfun (n : nat) : bool :=
+  if n =? 3 then false
+  else if n =? 5 then false
+  else false.
+
+Theorem sillyfun_false : forall (n : nat),
+  sillyfun n = false.
+Proof.
+  intros n. unfold sillyfun.
+  destruct (n =? 3) eqn:E1.
+    - (* n =? 3 = true *) reflexivity.
+    - (* n =? 3 = false *) destruct (n =? 5) eqn:E2.
+      + (* n =? 5 = true *)  reflexivity.
+      + (* n =? 5 = false *) reflexivity.  Qed.
+\end{lstlisting}
+  \small
+  \code{eqn:E} is often \alert{essential}: without it, the case split
+  forgets what was split on (\code{sillyfun1_odd_FAILED}). The same
+  idea proves \code{bool_fn_applied_thrice}: destruct on the
+  \emph{value} \code{f true}, remembering it with \code{eqn:}.
+\end{frame}
+
+\begin{frame}[fragile]{Your proof: \texttt{plus\_n\_n\_injective}}
+\begin{lstlisting}
+Theorem plus_n_n_injective : forall n m,
+  n + n = m + m ->
+  n = m.
+Proof.
+  induction n.
+  - intros m h. destruct m. reflexivity. discriminate h.
+  - intros m h. destruct m.
+    + discriminate h.
+    + simpl in h. rewrite <- !plus_n_Sm in h.
+      injection h.
+      intro h1.
+      pose proof (IHn m h1) as h2.
+      rewrite h2.
+      reflexivity.
+Qed.
+\end{lstlisting}
+  \small
+  \code{induction n} \emph{without} introducing \code{m} first keeps
+  \code{IHn} general. \code{rewrite <- !plus_n_Sm} rewrites as many
+  times as possible.
+\end{frame}
+
+\begin{frame}[fragile]{Insight: neater intros}
+\begin{lstlisting}
+(* goal: forall (X : Type) (x : X) (l : list X), l = [x] -> l <> nil *)
+intros *.          (* X, x, l only; the hypothesis stays in the goal *)
+intros ? ? ? h.    (* ? keeps the name from the statement; names h  *)
+\end{lstlisting}
+  \small
+  \begin{itemize}
+    \item Names from the statement (\code{?}) are stable. Names Rocq
+      invents (\code{H}, \code{H0}) are fragile: if a later tactic
+      mentions one, the proof breaks whenever the numbering changes.
+    \item \code{injection h as h1 h2} names every result explicitly.
+    \item Keep \code{simpl} steps you find helpful: they make the
+      goal readable in Coqtail, even when they're not needed.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Tactic cheat sheet (1/2)}
+  \small
+  \begin{tabular}{@{}p{0.34\textwidth}p{0.6\textwidth}@{}}
+    \toprule
+    \code{intros} & move variables and hypotheses from the goal into the context \\
+    \code{reflexivity} & finish a goal of the form \code{e = e} \\
+    \code{apply} & prove the goal using a hypothesis, lemma or constructor \\
+    \code{apply ... in H} & forward reasoning on a hypothesis \\
+    \code{apply ... with ...} & give values that can't be inferred from the goal \\
+    \code{specialize (H ...)} & fix some variables of a hypothesis \\
+    \code{simpl} / \code{simpl in H} & simplify computations \\
+    \code{rewrite} / \code{rewrite ... in H} & use an equality left-to-right (\code{<-}: right-to-left) \\
+    \code{symmetry} (\code{in H}) & turn \code{t = u} into \code{u = t} \\
+    \code{transitivity y} & split \code{x = z} into \code{x = y} and \code{y = z} \\
+    \code{unfold} (\code{in H}) & replace a definition by its body \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Tactic cheat sheet (2/2)}
+  \small
+  \begin{tabular}{@{}p{0.34\textwidth}p{0.6\textwidth}@{}}
+    \toprule
+    \code{destruct ... as ...} & case analysis on an inductive value \\
+    \code{destruct ... eqn:E} & ... and record the case as \code{E} \\
+    \code{induction ... as ...} & induction on an inductive value \\
+    \code{injection ... as ...} & constructors are injective \\
+    \code{discriminate} & constructors are disjoint (solves any goal) \\
+    \code{replace x with y} & swap \code{x} for \code{y}; adds subgoal \code{x = y} \\
+    \code{assert (H: e)} & prove a local lemma \code{e} and call it \code{H} \\
+    \code{generalize dependent x} & move \code{x} (and what mentions it) back into the goal \\
+    \code{f_equal} & reduce \code{f x = f y} to \code{x = y} \\
+    \code{pose proof t as H} & add the fact \code{t} as hypothesis \code{H} \\
+    \code{exact t} & the goal is exactly the term \code{t} \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}[fragile]{Next: Logic}
+  \small
+  \begin{itemize}
+    \item Propositions as first-class values: \lstinline[basicstyle=\ttfamily]^P /\ Q^,
+      \lstinline[basicstyle=\ttfamily]^P \/ Q^, \lstinline[basicstyle=\ttfamily]^~P^, \code{P <-> Q}, \code{exists x, P x}.
+    \item \code{Prop} vs \code{Type}: \code{Prop} is
+      \emph{impredicative} (a proposition may quantify over all
+      propositions, itself included), but proofs can't be matched on
+      to compute data.
+    \item This section will be added once the chapter is finished.
+  \end{itemize}
+\end{frame}
+
+\end{document}

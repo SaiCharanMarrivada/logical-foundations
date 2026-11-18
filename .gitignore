@@ -1,0 +1,23 @@
+# Rocq build output (regenerate with: rocq compile -Q . LF X.v)
+*.vo
+*.vok
+*.vos
+*.glob
+.*.aux
+.lia.cache
+.nia.cache
+Makefile.coq
+Makefile.coq.conf
+
+# Generated revision notes (regenerate with rocq doc; see README.md)
+MyNotes/
+
+# LaTeX build output for the revision deck (track only the .tex)
+RevisionSlides/*.aux
+RevisionSlides/*.log
+RevisionSlides/*.nav
+RevisionSlides/*.out
+RevisionSlides/*.snm
+RevisionSlides/*.toc
+RevisionSlides/*.vrb
+RevisionSlides/*.pdf
