@@ -133,7 +133,6 @@ Fail Fixpoint Collatz_holds_for (n : nat) : Prop :=
                     -------------------- (Chf_even)
                     Collatz_holds_for 12
 *)
-
 (** Formally in Rocq, the [Collatz_holds_for] property is
     _inductively defined_: *)
 
@@ -568,7 +567,10 @@ Qed.
 Theorem ev_double : forall n,
   ev (double n).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  induction n.
+  - apply ev_0.
+  - simpl. apply ev_SS. assumption.
+Qed.
 (** [] *)
 
 (* ================================================================= *)
@@ -609,12 +611,17 @@ Qed.
 (** **** Exercise: 1 star, standard (Perm3) *)
 Lemma Perm3_ex1 : Perm3 [1;2;3] [2;3;1].
 Proof.
-  (* FILL IN HERE *) Admitted.
+  apply perm3_trans with (l2 := [2; 1; 3]).
+  - apply perm3_swap12.
+  - apply perm3_swap23.
+Qed.
 
 Lemma Perm3_refl : forall (X : Type) (a b c : X),
   Perm3 [a;b;c] [a;b;c].
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros X a b c.
+  apply perm3_trans with (l2 := [b; a; c]); apply perm3_swap12.
+Qed.
 (** [] *)
 
 (* ################################################################# *)
@@ -682,7 +689,11 @@ Lemma le_inversion : forall (n m : nat),
   le n m ->
   (n = m) \/ (exists m', m = S m' /\ le n m').
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros n m h.
+  destruct h as [n' | n1 m'].
+  - left. reflexivity.
+  - right. exists n1. split. reflexivity. apply m'.
+Qed.
 (** [] *)
 
 (** We can use the inversion lemma that we proved above to help
@@ -743,7 +754,10 @@ Proof. intros H. inversion H. Qed.
 Theorem SSSSev__even : forall n,
   ev (S (S (S (S n)))) -> ev n.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros n h.
+  inversion h as [| n' e' h' ].
+  exact (evSS_ev' n e').
+Qed.
 (** [] *)
 
 (** **** Exercise: 1 star, standard (ev5_nonsense)
@@ -753,7 +767,12 @@ Proof.
 Theorem ev5_nonsense :
   ev 5 -> 2 + 2 = 9.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intro h.
+  inversion h as [| n1 e1 h1].
+  inversion e1 as [| n2 e2 h2].
+  apply one_not_even' in e2.
+  destruct e2.
+Qed.
 (** [] *)
 
 (** The [inversion] tactic does quite a bit of work. For
@@ -897,7 +916,11 @@ Qed.
 (** **** Exercise: 2 stars, standard (ev_sum) *)
 Theorem ev_sum : forall n m, ev n -> ev m -> ev (n + m).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros n m even_n even_m.
+  induction even_n.
+  - assumption.
+  - simpl. apply ev_SS in IHeven_n. assumption.
+Qed.
 (** [] *)
 
 (** **** Exercise: 3 stars, advanced, especially useful (ev_ev__ev) *)
@@ -906,7 +929,11 @@ Theorem ev_ev__ev : forall n m,
   (* Hint: There are two pieces of evidence you could attempt to induct upon
       here. If one doesn't work, try the other. *)
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros n m even_n_m even_n.
+  induction even_n.
+  - assumption.
+  - simpl in even_n_m. apply IHeven_n. apply evSS_ev. assumption.
+Qed.
 (** [] *)
 
 (** **** Exercise: 3 stars, standard, optional (ev_plus_plus)
@@ -918,7 +945,21 @@ Proof.
 Theorem ev_plus_plus : forall n m p,
   ev (n+m) -> ev (n+p) -> ev (m+p).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros n m p even_n_m even_n_p.
+  pose proof (ev_sum _ _ even_n_m even_n_p) as h.
+  replace (n + m + (n + p)) with ((double n) + (m + p)) in h.
+  apply (ev_ev__ev (double n) (m + p)) in h.
+  - assumption.
+  - apply ev_double.
+  - rewrite (add_assoc (n + m) n p). 
+    rewrite <- (add_assoc n m n).
+    rewrite (add_comm m n).
+    rewrite (add_assoc n n m).
+    rewrite <- (add_assoc (n + n) m p).
+    replace (double n) with (n + n).
+    + reflexivity.
+    + symmetry. apply double_plus. 
+Qed.
 (** [] *)
 
 (* ================================================================= *)
@@ -955,7 +996,7 @@ Proof.
   intros X R IsDiag x y H.
   induction H as [ x y H | x | x y z H IH H' IH' ].
   (* The two first cases go as you'd expect... *)
-  - specialize (IsDiag x y H). rewrite -> IsDiag. reflexivity.
+  - specialize (IsDiag x y H). apply IsDiag. 
   - reflexivity.
   - (* ...  but something interesting happens here: there are two
        induction hypotheses, [IH] and [IH']! If you think about it, it
@@ -966,7 +1007,7 @@ Proof.
        called [IH] and [IH'] here. In general, Rocq will always
        generate one induction hypothesis per recursive constructor of
        the type being inducted over. *)
-   rewrite -> IH, <- IH'. reflexivity.
+   exact (eq_trans IH IH').
 Qed.
 
 (** **** Exercise: 4 stars, advanced, optional (ev'_ev)
@@ -988,7 +1029,20 @@ Inductive ev' : nat -> Prop :=
 
 Theorem ev'_ev : forall n, ev' n <-> ev n.
 Proof.
- (* FILL IN HERE *) Admitted.
+  intros n.
+  split.
+  - intro h.
+    induction h.
+    + apply ev_0.
+    + apply ev_SS. apply ev_0.
+    + exact (ev_sum n m IHh1 IHh2).
+  - intro h.
+    induction h.
+    + apply ev'_0.
+    + replace (S (S n)) with (2 + n).
+      -- apply ev'_sum. apply ev'_2. assumption.
+      -- reflexivity.
+Qed.
 (** [] *)
 
 (** We can do similar inductive proofs on the [Perm3] relation,
@@ -1022,14 +1076,31 @@ Qed.
 Lemma Perm3_In : forall (X : Type) (x : X) (l1 l2 : list X),
     Perm3 l1 l2 -> In x l1 -> In x l2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros X x l1 l2 h1 h2.
+  induction h1 as [a b c | a b c | l1 l2 l3 e12 ih12 e23 ih23].
+  - simpl in h2. destruct h2 as [a_eq_x | [b_eq_x | [c_eq_x | f]]].
+    + simpl. right. left. assumption.
+    + simpl. left. assumption.
+    + simpl. right. right. left. assumption.
+    + destruct f.
+  - simpl in h2. destruct h2 as [a_eq_x | [b_eq_x | [c_eq_x | f]]].
+    + simpl. left. assumption.
+    + simpl. right. right. left. assumption.
+    + simpl. right. left. assumption.
+    + destruct f.
+  - specialize (ih12 h2). apply ih23. assumption.
+Qed.
 (** [] *)
 
 (** **** Exercise: 1 star, standard, optional (Perm3_NotIn) *)
 Lemma Perm3_NotIn : forall (X : Type) (x : X) (l1 l2 : list X),
     Perm3 l1 l2 -> ~In x l1 -> ~In x l2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros X x l1 l2 h1 h2 h3.
+  apply Perm3_symm in h1.
+  pose proof (Perm3_In X x _ _ h1 h3) as h4.
+  exact (h2 h4).
+Qed.
 (** [] *)
 
 (** **** Exercise: 2 stars, standard, optional (NotPerm3)
@@ -1038,10 +1109,20 @@ Proof.
     of the lemmas above, like [Perm3_In] can be useful for this. *)
 Example Perm3_example2 : ~ Perm3 [1;2;3] [1;2;4].
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros h.
+  apply Perm3_symm in h.
+  pose proof (Perm3_In _ 4 _ _ h) as h1.
+  simpl in h1.
+  specialize (h1 (or_intror (or_intror (or_introl eq_refl)))).
+  destruct h1 as [h1 | [h1 | [h1 | h1]]].
+  - discriminate h1.
+  - discriminate h1.
+  - discriminate h1.
+  - assumption.
+Qed.
 (** [] *)
 
-(* ################################################################# *)
+(* ##############################################tab################### *)
 (** * Exercising with Inductive Relations *)
 
 (** A proposition parameterized by a number (such as [ev])
@@ -1129,31 +1210,57 @@ End Playground.
 (** Here are a number of facts about the [<=] and [<] relations that
     we are going to need later in the course.  The proofs make good
     practice exercises. *)
-
+Theorem Sm_le_n_m_le_n : forall m n, S m <= n -> m <= n.
+Proof.
+  intros m n h.
+  induction h.
+  - apply le_S. apply le_n.
+  - apply le_S in IHh. assumption. 
+Qed.
 (** **** Exercise: 3 stars, standard, especially useful (le_facts) *)
 Lemma le_trans : forall m n o, m <= n -> n <= o -> m <= o.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros m n o h1 h2.
+  induction h1.
+  - assumption.
+  - apply IHh1. apply Sm_le_n_m_le_n in h2. assumption.
+Qed.
 
 Theorem O_le_n : forall n,
   0 <= n.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros n.
+  induction n.
+  - exact (le_n 0).
+  - apply le_S in IHn. assumption.
+Qed.
 
 Theorem n_le_m__Sn_le_Sm : forall n m,
   n <= m -> S n <= S m.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros n m h.
+  induction h.
+  - apply le_n.
+  - apply le_S in IHh. assumption.
+Qed.
 
 Theorem Sn_le_Sm__n_le_m : forall n m,
   S n <= S m -> n <= m.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros n m h.
+  inversion h.
+  - apply le_n.
+  - apply Sm_le_n_m_le_n. assumption.
+Qed.
 
 Theorem le_plus_l : forall a b,
   a <= a + b.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros a b.
+  induction a.
+  - apply O_le_n.
+  - simpl. apply n_le_m__Sn_le_Sm. assumption.
+Qed.
 (** [] *)
 
 (** **** Exercise: 2 stars, standard, especially useful (plus_le_facts1) *)
@@ -1162,13 +1269,33 @@ Theorem plus_le : forall n1 n2 m,
   n1 + n2 <= m ->
   n1 <= m /\ n2 <= m.
 Proof.
- (* FILL IN HERE *) Admitted.
+  intros n1 n2 m h.
+  split.
+  - pose proof (le_plus_l n1 n2) as h1.
+    exact (le_trans _ _ _ h1 h).
+  - rewrite add_comm in h.
+    pose proof (le_plus_l n2 n1) as h1.
+    exact (le_trans _ _ _ h1 h).
+Qed.
 
 Theorem plus_le_cases : forall n m p q,
   n + m <= p + q -> n <= p \/ m <= q.
   (** Hint: May be easiest to prove by induction on [n]. *)
 Proof.
-(* FILL IN HERE *) Admitted.
+  induction n; intros m p q h; destruct p.
+  - left. apply le_n.
+  - left. apply O_le_n.
+  - rewrite plus_Sn_m, plus_n_Sm in h. specialize (IHn _ _ _ h).
+    destruct IHn as [n_le_0 | Sm_le_q].
+    + inversion n_le_0. rewrite H in h. apply Sm_le_n_m_le_n in h. right.
+      assumption.
+    + apply Sm_le_n_m_le_n in Sm_le_q. right. assumption.
+  - rewrite plus_Sn_m, plus_n_Sm in h. rewrite plus_Sn_m, plus_n_Sm in h.
+    specialize (IHn _ _ _ h).
+    destruct IHn as [n_le_p | Sm_le_Sq].
+    + left. apply n_le_m__Sn_le_Sm. assumption. 
+    + right. apply Sn_le_Sm__n_le_m in Sm_le_Sq. assumption.
+Qed.
 (** [] *)
 
 (** **** Exercise: 2 stars, standard, especially useful (plus_le_facts2) *)
@@ -1177,63 +1304,110 @@ Theorem plus_le_compat_l : forall n m p,
   n <= m ->
   p + n <= p + m.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros n m p h.
+  induction p.
+  - apply h.
+  - simpl. apply n_le_m__Sn_le_Sm in IHp. assumption.
+Qed.
 
 Theorem plus_le_compat_r : forall n m p,
   n <= m ->
   n + p <= m + p.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros n m p h.
+  rewrite (add_comm n p).
+  rewrite (add_comm m p).
+  exact (plus_le_compat_l n m p h).
+Qed.
 
 Theorem le_plus_trans : forall n m p,
   n <= m ->
   n <= m + p.
 Proof.
-  (* FILL IN HERE *) Admitted.
-(** [] *)
+  intros n m p h.
+  induction p.
+  - rewrite add_0_r. assumption.
+    Search (_ + _).
+  - rewrite <- plus_n_Sm.
+    apply le_S in IHp.
+    assumption.
+Qed.
 
+(** [] *)
 (** **** Exercise: 3 stars, standard, optional (lt_facts) *)
 Theorem lt_ge_cases : forall n m,
   n < m \/ n >= m.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros n.
+  induction n; intros m; destruct m.
+  - right. apply le_n. 
+  - left. apply n_le_m__Sn_le_Sm. apply O_le_n.
+  - right. apply O_le_n.
+  - specialize (IHn m). destruct IHn as [n_lt_m | n_ge_m].
+    + left. apply n_le_m__Sn_le_Sm. assumption.
+    + right. apply n_le_m__Sn_le_Sm. assumption.
+Qed.
 
 Theorem n_lt_m__n_le_m : forall n m,
   n < m ->
   n <= m.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  apply Sm_le_n_m_le_n.
+Qed.
 
 Theorem plus_lt : forall n1 n2 m,
   n1 + n2 < m ->
   n1 < m /\ n2 < m.
 Proof.
-(* FILL IN HERE *) Admitted.
+  intros n1 n2 m h.
+  split.
+  - unfold lt in h. rewrite <- plus_Sn_m in h. apply plus_le in h. destruct h. assumption.
+  - unfold lt in h. rewrite plus_n_Sm in h. apply plus_le in h. destruct h. assumption.
+Qed.
 (** [] *)
 
 (** **** Exercise: 4 stars, standard, optional (leb_le) *)
 Theorem leb_sound : forall n m,
   n <=? m = true -> n <= m.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros n.
+  induction n; intros m h; destruct m.
+  - apply le_n.
+  - apply O_le_n.
+  - discriminate h.
+  - specialize (IHn m). apply n_le_m__Sn_le_Sm. apply IHn. assumption.
+Qed.
 
 Theorem leb_complete : forall n m,
   n <= m ->
   n <=? m = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros n.
+  induction n; intros m h; destruct m.
+  - reflexivity.
+  - reflexivity.
+  - inversion h.
+  - simpl. apply IHn. apply Sn_le_Sm__n_le_m. assumption.
+Qed.
 
 (** Hint: The next two can easily be proved without using [induction]. *)
 
 Theorem leb_iff : forall n m,
   n <=? m = true <-> n <= m.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  split.
+  apply leb_sound.
+  apply leb_complete.
+Qed.
 
 Theorem leb_true_trans : forall n m o,
   n <=? m = true -> m <=? o = true -> n <=? o = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros n m o.
+  rewrite !leb_iff.
+  apply le_trans.
+Qed.
+
 (** [] *)
 
 Module R.
@@ -1275,12 +1449,41 @@ Definition manual_grade_for_R_provability : option (nat*string) := None.
     Figure out which function; then state and prove this equivalence
     in Rocq. *)
 
-Definition fR : nat -> nat -> nat
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+Definition fR : nat -> nat -> nat := plus.
+
+Theorem sum_implies_r : forall m n o, m + n = o -> R m n o.
+Proof.
+  induction m; destruct n.
+  - intros o h. rewrite <- h. apply c1. 
+  - intros o h. rewrite <- h. apply c3.
+    assert (h1 : forall n, R 0 n n).
+    { intro n1. induction n1; (apply c1 || apply c3); assumption. }
+    apply h1.
+  - intros o h. rewrite add_0_r in h. rewrite <- h. apply c2.
+    assert (h1 : forall n, R n 0 n).
+    { intro n1. induction n1; (apply c1 || apply c2); assumption. }
+    apply h1.
+  - intros o h. simpl in h. rewrite <- plus_n_Sm in h. rewrite <- h.
+    apply c2. apply c3. apply IHm. reflexivity.
+Qed.
 
 Theorem R_equiv_fR : forall m n o, R m n o <-> fR m n = o.
 Proof.
-(* FILL IN HERE *) Admitted.
+  unfold fR.
+  split.
+  -
+    intros h.
+  (* - intros m n o h. *)
+    induction h.
+    + reflexivity.
+    + simpl. rewrite <- IHh. reflexivity.
+    + simpl. rewrite <- plus_n_Sm. rewrite IHh. reflexivity.
+    + simpl in IHh. rewrite <- plus_n_Sm in IHh.
+      inversion IHh.
+      reflexivity.
+    + rewrite add_comm. assumption.
+  - apply sum_implies_r.
+Qed.
 (** [] *)
 
 End R.
@@ -1372,12 +1575,17 @@ Proof.
     between every pair of natural numbers. *)
 
 Inductive total_relation : nat -> nat -> Prop :=
-  (* FILL IN HERE *)
+  | less : forall n m, n < m -> total_relation n m
+  | greater_equal : forall n m, n >= m -> total_relation n m
 .
 
 Theorem total_relation_is_total : forall n m, total_relation n m.
   Proof.
-  (* FILL IN HERE *) Admitted.
+    intros n m.
+    destruct (lt_ge_cases n m) as [n_lt_m | n_ge_m].
+    - apply less. assumption.
+    - apply greater_equal. assumption.
+  Qed.
 (** [] *)
 
 (** **** Exercise: 2 stars, standard, optional (empty_relation)
