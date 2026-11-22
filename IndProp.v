@@ -1527,18 +1527,28 @@ End R.
       subsequence of [l3], then [l1] is a subsequence of [l3]. *)
 
 Inductive subseq : list nat -> list nat -> Prop :=
-(* FILL IN HERE *)
+  | s_empty : forall l, subseq [] l
+  | s_take : forall n l1 l2, subseq l1 l2 -> subseq (n :: l1) (n :: l2)
+  | s_skip : forall n l1 l2, subseq l1 l2 -> subseq l1 (n :: l2)
 .
 
 Theorem subseq_refl : forall (l : list nat), subseq l l.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  induction l.
+  - apply s_empty.
+  - apply s_take. assumption.
+Qed.
 
 Theorem subseq_app : forall (l1 l2 l3 : list nat),
   subseq l1 l2 ->
   subseq l1 (l2 ++ l3).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros l1 l2 l3 h.
+  induction h.
+  - apply s_empty.
+  - simpl. apply s_take. assumption.
+  - simpl. apply s_skip. assumption.
+Qed.
 
 Theorem subseq_trans : forall (l1 l2 l3 : list nat),
   subseq l1 l2 ->
@@ -1547,7 +1557,16 @@ Theorem subseq_trans : forall (l1 l2 l3 : list nat),
 Proof.
   (* Hint: be careful about what you are doing induction on and which
      other things need to be generalized... *)
-  (* FILL IN HERE *) Admitted.
+  intros l1 l2 l3 h1 h2.
+  generalize dependent l1.
+  induction h2.
+  - intros l1 h1. inversion h1. apply s_empty.
+  - intros l0 h1. inversion h1.
+    + apply s_empty.
+    + apply s_take. apply IHh2. assumption.
+    + apply s_skip. apply IHh2. assumption.
+  - intros l0 h1. apply s_skip. apply IHh2. assumption.
+Qed.
 (** [] *)
 
 (** **** Exercise: 2 stars, standard, optional (R_provability2)
@@ -1594,12 +1613,13 @@ Theorem total_relation_is_total : forall n m, total_relation n m.
     that never holds. *)
 
 Inductive empty_relation : nat -> nat -> Prop :=
-  (* FILL IN HERE *)
 .
 
 Theorem empty_relation_is_empty : forall n m, ~ empty_relation n m.
   Proof.
-  (* FILL IN HERE *) Admitted.
+    intros n m h.
+    destruct h.
+  Qed.
 (** [] *)
 
 (* ################################################################# *)
@@ -2529,7 +2549,15 @@ Theorem eqb_spec_practice : forall n l,
   count n l = 0 -> ~(In n l).
 Proof.
   intros n l Hcount. induction l as [| m l' IHl'].
-  (* FILL IN HERE *) Admitted.
+  - intro h. destruct h.
+  - simpl in Hcount. destruct (n =? m) eqn:e in Hcount.
+    + discriminate Hcount.
+    + simpl. intro h. destruct h as [m_eq_n | in_n_l'].
+      * rewrite <- eqb_eq in m_eq_n. rewrite eqb_sym in m_eq_n.
+        rewrite m_eq_n in e.
+        discriminate e.
+      * apply (IHl' Hcount in_n_l').
+Qed.
 (** [] *)
 
 (** This small example shows reflection giving us a small gain in
@@ -2562,7 +2590,9 @@ Proof.
     [nostutter]. *)
 
 Inductive nostutter {X:Type} : list X -> Prop :=
- (* FILL IN HERE *)
+  | ns_empty : nostutter []
+  | ns_singleton (x : X) : nostutter [x]
+  | ns_step : forall x y l, x <> y -> nostutter (y :: l) -> nostutter (x :: y :: l)
 .
 (** Make sure each of these tests succeeds, but feel free to change
     the suggested proof (in comments) if the given one doesn't work
@@ -2575,34 +2605,26 @@ Inductive nostutter {X:Type} : list X -> Prop :=
     example with more basic tactics.)  *)
 
 Example test_nostutter_1: nostutter [3;1;4;1;5;6].
-(* FILL IN HERE *) Admitted.
-(*
-  Proof. repeat constructor; apply eqb_neq; auto.
-  Qed.
-*)
+Proof. 
+  repeat constructor; apply eqb_neq; auto.
+Qed.
 
 Example test_nostutter_2:  nostutter (@nil nat).
-(* FILL IN HERE *) Admitted.
-(*
-  Proof. repeat constructor; apply eqb_neq; auto.
-  Qed.
-*)
+Proof.
+  repeat constructor; apply eqb_neq; auto.
+Qed.
 
 Example test_nostutter_3:  nostutter [5].
-(* FILL IN HERE *) Admitted.
-(*
-  Proof. repeat constructor; auto. Qed.
-*)
+Proof. repeat constructor; auto. Qed.
 
 Example test_nostutter_4:      not (nostutter [3;1;1;4]).
-(* FILL IN HERE *) Admitted.
-(*
-  Proof. intro.
+Proof. 
+  intro.
   repeat match goal with
     h: nostutter _ |- _ => inversion h; clear h; subst
   end.
-  contradiction; auto. Qed.
-*)
+  contradiction; auto.
+Qed.
 
 (* Do not modify the following line: *)
 Definition manual_grade_for_nostutter : option (nat*string) := None.
