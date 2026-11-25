@@ -1845,13 +1845,18 @@ Qed.
 Lemma EmptySet_is_empty : forall T (s : list T),
   ~ (s =~ EmptySet).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros T s h.
+  inversion h.
+Qed.
 
 Lemma MUnion' : forall T (s : list T) (re1 re2 : reg_exp T),
   s =~ re1 \/ s =~ re2 ->
   s =~ Union re1 re2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros T s re1 re2 [s_re1 | s_re2].
+  - apply MUnionL. assumption.
+  - apply MUnionR. assumption.
+Qed.
 
 (** The next lemma is stated in terms of the [fold] function from the
     [Poly] chapter: If [ss : list (list T)] represents a sequence of
@@ -1862,7 +1867,13 @@ Lemma MStar' : forall T (ss : list (list T)) (re : reg_exp T),
   (forall s, In s ss -> s =~ re) ->
   fold app ss [] =~ Star re.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros T ss re h.
+  induction ss as [| x xs ih].
+  - simpl. apply MStar0.
+  - simpl. simpl in h. apply MStarApp.
+    + apply h. left. reflexivity.
+    + apply ih. intros s in_s_xs. apply h. right. assumption.
+Qed.
 (** [] *)
 
 (** **** Exercise: 2 stars, standard, optional (EmptyStr_not_needed)
@@ -1966,13 +1977,56 @@ Qed.
     regular expression matches some string. Prove that your function
     is correct. *)
 
-Fixpoint re_not_empty {T : Type} (re : reg_exp T) : bool
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+Fixpoint re_not_empty {T : Type} (re : reg_exp T) : bool :=
+  match re with
+  | EmptySet => false
+  | Star _ | EmptyStr | Char _ => true
+  | App re1 re2 => re_not_empty re1 && re_not_empty re2
+  | Union re1 re2 => re_not_empty re1 || re_not_empty re2
+  end.
 
 Lemma re_not_empty_correct : forall T (re : reg_exp T),
   (exists s, s =~ re) <-> re_not_empty re = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros T re.
+  split.
+  - intros [s s_re]. 
+    generalize dependent s.
+    induction re as [| | x | re1 ih1 re2 ih2 | re1 ih1 re2 ih2 | re ih].
+    + intros s f. inversion f.
+    + reflexivity.
+    + reflexivity.
+    + intros s h. simpl.
+      inversion h as [ | | s1 re1' s2 re2' s_re1 s_re2 | | | | ].
+      rewrite andb_true_iff. split.
+      * apply (ih1 s1 s_re1).
+      * apply (ih2 s2 s_re2).
+    + intros s h. simpl.
+      rewrite orb_true_iff.
+      inversion h as [ | | | s1 re1' re2' s_re1 | s2 re1' re2' s_re2 | | ].
+      * left. apply (ih1 s s_re1).
+      * right. apply (ih2 s s_re2).
+    + reflexivity.
+  - intro h.
+    induction re as [| | x | re1 ih1 re2 ih2 | re1 ih1 re2 ih2 | re ih].
+    + discriminate h.
+    + exists []. apply MEmpty.
+    + exists [x]. apply MChar.
+    + simpl in h. rewrite andb_true_iff in h. destruct h as [re1_not_empty re2_not_empty].
+      specialize (ih1 re1_not_empty).
+      specialize (ih2 re2_not_empty).
+      destruct ih1 as [s1 s1_re1].
+      destruct ih2 as [s2 s2_re2].
+      exists (s1 ++ s2). apply MApp; assumption.
+    + simpl in h. rewrite orb_true_iff in h. destruct h as [re1_not_empty | re2_not_empty].
+      * specialize (ih1 re1_not_empty).
+        destruct ih1 as [s1 s1_re1].
+        exists s1. apply MUnionL. assumption.
+      * specialize (ih2 re2_not_empty).
+        destruct ih2 as [s2 s2_re2].
+        exists s2. apply MUnionR. assumption.
+    + exists []. apply MStar0.
+Qed.
 (** [] *)
 
 (* ================================================================= *)
@@ -2109,7 +2163,27 @@ Lemma MStar'' : forall T (s : list T) (re : reg_exp T),
     s = fold app ss []
     /\ forall s', In s' ss -> s' =~ re.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros T s re h.
+  (* Necessary for the discriminate to go through *)
+  remember (Star re) as re' eqn:e.
+  induction h.
+  - discriminate e.
+  - discriminate e.
+  - discriminate e.
+  - discriminate e.
+  - discriminate e.
+  - exists []. split.
+    + reflexivity.
+    + intros s' f. destruct f.
+  - specialize (IHh2 e).
+    destruct IHh2 as [ss [fold' f]].
+    exists ([s1] ++ ss).
+    split.
+    + simpl. rewrite fold'. reflexivity.
+    + intro s'. simpl. intro h. destruct h as [s1_eq_s' | in_s'_ss].
+      * injection e as h. rewrite <- h, <- s1_eq_s'. assumption.
+      * apply (f s' in_s'_ss).
+Qed.
 (** [] *)
 
 (* ================================================================= *)
@@ -2241,7 +2315,12 @@ Lemma weak_pumping_char : forall (T : Type) (x : T),
     s2 <> [ ] /\
     (forall m : nat, s1 ++ napp m s2 ++ s3 =~ Char x).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros T x h.
+  simpl in h.
+  repeat match goal with
+    h : ?x <= ?y |- _  => inversion h
+  end.
+Qed.
 (** [] *)
 
 (** **** Exercise: 3 stars, standard (weak_pumping_app) *)
@@ -2266,12 +2345,40 @@ Lemma weak_pumping_app : forall (T : Type)
     (forall m : nat, s0 ++ napp m s3 ++ s4 =~ App re1 re2).
 Proof.
   simpl. intros T s1 s2 re1 re2 Hmatch1 Hmatch2 IH1 IH2 Hlen.
-  assert (H : pumping_constant re1 <= length s1 \/
-              pumping_constant re2 <= length s2).
-  {
-    (* FILL IN HERE *) admit.
-  }
-  (* FILL IN HERE *) Admitted.
+  rewrite app_length in Hlen.
+  apply plus_le_cases in Hlen.
+  destruct Hlen as [Hlen1 | Hlen2].
+  + specialize (IH1 Hlen1).
+    destruct IH1 as [s3 [s4 [s5 h]]].
+    destruct h as [h1 [h2 h3]].
+    exists s3, s4, (s5 ++ s2).
+    split.
+    - rewrite h1.
+      rewrite <- (app_assoc _ s3 (s4 ++ s5) s2).
+      rewrite <- (app_assoc _ s4 s5 s2).
+      reflexivity.
+    - split.
+      * assumption. 
+      * intro m. specialize (h3 m).
+        pose proof (MApp _ _ _ _ h3 Hmatch2) as h4.
+        rewrite (app_assoc _ _ s5 s2).
+        rewrite (app_assoc _ s3 _ s2).
+        assumption.
+  + specialize (IH2 Hlen2).
+    destruct IH2 as [s3 [s4 [s5 h]]].
+    exists (s1 ++ s3), s4, s5.
+    destruct h as [h1 [h2 h3]].
+    split.
+    - rewrite h1. 
+      rewrite (app_assoc _ s1 s3 (s4 ++ s5)).
+      reflexivity.
+    - split.
+      * assumption.
+      * intro m. specialize (h3 m).
+        pose proof (MApp _ _ _ _ Hmatch1 h3) as h4.
+        rewrite <- (app_assoc _ s1 s3 _).
+        assumption.
+Qed.
 (** [] *)
 
 (** **** Exercise: 3 stars, standard (weak_pumping_union_l) *)
@@ -2289,11 +2396,20 @@ Lemma weak_pumping_union_l : forall T (s1 : list T) (re1 re2 : reg_exp T),
     (forall m : nat, s0 ++ napp m s2 ++ s3 =~ Union re1 re2).
 Proof.
   simpl. intros T s1 re1 re2 Hmatch IH Hlen.
-  assert (H : pumping_constant re1 <= length s1).
-  {
-    (* FILL IN HERE *) admit.
-  }
-  (* FILL IN HERE *) Admitted.
+  apply plus_le in Hlen.
+  destruct Hlen as [Hlen1 _].
+  specialize (IH Hlen1).
+  destruct IH as [s2 [s3 [s4 [h1 [h2 h3]]]]].
+  exists s2, s3, s4.
+  split.
+  + assumption.
+  + split.
+    * assumption.
+    * intro m.
+      specialize (h3 m).
+      apply MUnionL.
+      assumption.
+Qed.
 (** [] *)
 
 Lemma weak_pumping_union_r : forall T (s2 : list T) (re1 re2 : reg_exp T),
@@ -2309,8 +2425,21 @@ Lemma weak_pumping_union_r : forall T (s2 : list T) (re1 re2 : reg_exp T),
     s0 <> [ ] /\
     (forall m : nat, s1 ++ napp m s0 ++ s3 =~ Union re1 re2).
 Proof.
-  (* Symmetric to the previous... *)
-  (* FILL IN HERE *) Admitted.
+  simpl. intros T s1 re1 re2 Hmatch IH Hlen.
+  apply plus_le in Hlen.
+  destruct Hlen as [_ Hlen2].
+  specialize (IH Hlen2).
+  destruct IH as [s2 [s3 [s4 [h1 [h2 h3]]]]].
+  exists s2, s3, s4.
+  split.
+  + assumption.
+  + split.
+    * assumption.
+    * intro m.
+      specialize (h3 m).
+      apply MUnionR.
+      assumption.
+Qed.
 
 (** **** Exercise: 2 stars, standard, optional (weak_pumping_star_zero) *)
 Lemma weak_pumping_star_zero : forall T (re : reg_exp T),
@@ -2320,7 +2449,12 @@ Lemma weak_pumping_star_zero : forall T (re : reg_exp T),
     s2 <> [ ] /\
     (forall m : nat, s1 ++ napp m s2 ++ s3 =~ Star re).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros T re h.
+  simpl in h.
+  inversion h as [h1 | h2].
+  apply pumping_constant_0_false in h1.
+  destruct h1.
+Qed.
 (** [] *)
 
 (** **** Exercise: 4 stars, standard, optional (weak_pumping_star_app)
@@ -2353,10 +2487,67 @@ Proof.
                 \/ pumping_constant re <= length s1).
   {
     destruct s1 as [| h s1'].
-    - (* FILL IN HERE *) admit.
-    - (* FILL IN HERE *) admit.
+    - left. reflexivity.
+    - right. 
+      assert (h1: forall n m, S n <> 0 /\ S n < m <->  S n < m).
+      {
+        intros n m.
+        split.
+        + intros [_ Sn_lt_m]. assumption.
+        + intro Sn_lt_m. split.
+          * intro Sn_eq_0. discriminate Sn_eq_0.
+          * assumption.
+      }
+      simpl. rewrite h1.
+      apply lt_ge_cases.
   }
-  (* FILL IN HERE *) Admitted.
+  destruct Hs1re1 as [h | [h | h]].
+  - rewrite h in Hlen. simpl in Hlen.
+    specialize (IH2 Hlen).
+    destruct IH2 as [s3 [s4 [s5 [h3 [h4 h5]]]]].
+    exists (s1 ++ s3), s4, s5.
+    split.
+    + rewrite <- (app_assoc _ s1 s3 _).
+      rewrite h3.
+      reflexivity.
+    + split.
+      * assumption.
+      * intro m.
+        rewrite <- (app_assoc _ s1 s3 _).
+        apply MStarApp.
+        assumption.
+        apply (h5 m).
+  - destruct h as [h1 h2].
+    exists [], s1, s2.
+    split.
+    + reflexivity.
+    + split.
+      * assert (length_non_zero : forall X l, @length X l <> 0 -> l <> []). 
+        {
+          intros X l. destruct l as [| x xs].
+          + intros h h3. apply h. reflexivity.
+          + intros h h3. discriminate h3.
+        }
+        apply length_non_zero. assumption.
+      * simpl.
+        intro m. apply napp_star; assumption.
+  - specialize (IH1 h).
+    destruct IH1 as [s3 [s4 [s5 [h1 [h2 h3]]]]].
+    exists s3, s4, (s5 ++ s2).
+    split.
+    + rewrite h1.
+      rewrite (app_assoc _ _ s5 s2).
+      rewrite (app_assoc _ s3 _ s2).
+      reflexivity.
+    + split.
+      * assumption.
+      * intro m.
+        rewrite (app_assoc _ _ s5 s2).
+        rewrite (app_assoc _ s3 _ s2).
+        apply MStarApp.
+        -- apply (h3 m).
+        -- assumption.
+Qed.
 (** [] *)
 
 Lemma weak_pumping : forall T (re : reg_exp T) s,
@@ -2410,8 +2601,165 @@ Proof.
        | re | s1 s2 re Hmatch1 IH1 Hmatch2 IH2 ].
   - (* MEmpty *)
     simpl. intros contra. inversion contra.
-  (* FILL IN HERE *) Admitted.
-
+  - intro h. simpl in h.
+    repeat match goal with
+      h : ?x <= ?y |- _ => inversion h
+    end.
+  - intro h. simpl in h. rewrite app_length in h.
+    apply plus_le_cases in h.
+    destruct h as [h | h].
+    + specialize (IH1 h).
+      destruct IH1 as [s3 [s4 [s5 [h1 [h2 [h3 h4]]]]]].
+      exists s3, s4, (s5 ++ s2).
+      repeat split.
+      * rewrite h1.
+        rewrite <- (app_assoc _ s3 _ s2).
+        rewrite <- (app_assoc _ s4 s5 s2).
+        reflexivity.
+      * assumption.
+      * simpl.
+        apply (le_plus_trans _ _ (pumping_constant re2)) in h3.
+        assumption.
+      * intro m.
+        rewrite (app_assoc _ s3 _ _).
+        rewrite (app_assoc _ _ s5 s2).
+        apply MApp.
+        -- rewrite <- app_assoc.
+           apply (h4 m).
+        -- assumption.
+    + pose proof (lt_ge_cases (pumping_constant re1) (length s1)) as h5.
+      destruct h5 as [h5 | h5].
+      -- apply n_lt_m__n_le_m in h5.
+         specialize (IH1 h5). 
+         destruct IH1 as [s3 [s4 [s5 [h1 [h2 [h3 h4]]]]]].
+         exists s3, s4, (s5 ++ s2).
+         repeat split.
+         * rewrite h1. rewrite <- (app_assoc _ s3 _ s2).
+           rewrite <- (app_assoc _ s4 s5 s2).
+           reflexivity.
+         * assumption.
+         * simpl.
+           apply (le_plus_trans _ _ (pumping_constant re2)) in h3.
+           assumption.
+         * intro m.
+           rewrite (app_assoc _ s3 _ _).
+           rewrite (app_assoc _ _ s5 s2).
+           apply MApp.
+           ** rewrite <- app_assoc.
+              apply (h4 m).
+           ** assumption.
+      -- specialize (IH2 h).
+         destruct IH2 as [s3 [s4 [s5 [h1 [h2 [h3 h4]]]]]].
+         exists (s1 ++ s3), s4, s5.
+         repeat split.
+         * rewrite h1.
+           rewrite (app_assoc _ s1 s3 _). 
+           reflexivity.
+         * assumption.
+         * simpl. rewrite app_length.
+           rewrite <- add_assoc.
+           apply PeanoNat.Nat.add_le_mono; assumption.
+         * intro m.
+           specialize (h4 m).
+           rewrite <- (app_assoc _ s1 s3 _).
+           apply MApp; assumption.
+  - simpl. intro h. apply plus_le in h. destruct h as [h _].
+    specialize (IH h).
+    destruct IH as [s2 [s3 [s4 [h1 [h2 [h3 h4]]]]]].
+    exists s2, s3, s4.
+    repeat split.
+    + assumption.
+    + assumption.
+    + apply (le_plus_trans _ _  (pumping_constant re2) h3).
+    + intro m.
+      apply MUnionL.
+      apply (h4 m).
+  - simpl. intro h. apply plus_le in h. destruct h as [_ h]. 
+    specialize (IH h).
+    destruct IH as [s1 [s3 [s4 [h1 [h2 [h3 h4]]]]]].
+    exists s1, s3, s4.
+    repeat split.
+    + assumption.
+    + assumption.
+    + rewrite (add_comm _ (pumping_constant re2)). 
+      apply (le_plus_trans _ _ (pumping_constant re1) h3).
+    + intro m.
+      apply MUnionR.
+      apply (h4 m).
+  - intro h. simpl in h. inversion h as [h1|].
+    apply pumping_constant_0_false in h1.
+    destruct h1.
+  - 
+    assert (Hs1re1 : length s1 = 0
+    \/ (length s1 <> 0 /\ length s1 < pumping_constant re)
+    \/ pumping_constant re <= length s1).
+    {
+      destruct s1 as [| h s1'].
+      - left. reflexivity.
+      - right. 
+        assert (h1: forall n m, S n <> 0 /\ S n < m <->  S n < m).
+        {
+          intros n m.
+          split.
+          + intros [_ Sn_lt_m]. assumption.
+          + intro Sn_lt_m. split.
+            * intro Sn_eq_0. discriminate Sn_eq_0.
+            * assumption.
+        }
+        simpl. rewrite h1.
+        apply lt_ge_cases.
+    }
+    intro h.
+    destruct Hs1re1 as [Hs1re1 | [Hs1re1 | Hs1re1]].
+    rewrite app_length in h.
+    rewrite Hs1re1 in h.
+    simpl in h. 
+    + specialize (IH2 h).
+      destruct IH2 as [s3 [s4 [s5 [h1 [h2 [h3 h4]]]]]].
+      exists (s1 ++ s3), s4, s5.
+      repeat split.
+      * rewrite h1.
+        rewrite (app_assoc _ s1 s3 _).
+        reflexivity. 
+      * assumption.
+      * rewrite app_length.
+        rewrite Hs1re1.
+        simpl.
+        assumption.
+      * intro m.
+        rewrite <- (app_assoc _ s1 s3 _).
+        specialize (h4 m).
+        apply MStarApp; assumption.
+    + exists [], s1, s2.
+      destruct Hs1re1 as [h1 h2].
+      repeat split.
+      assert (length_non_zero : forall X l, @length X l <> 0 -> l <> []).
+      {
+        intros X l.
+        destruct l as [| x xs].
+        - intros h3 h4. apply h3. reflexivity.
+        - intros h3 h4. discriminate h4. 
+      }
+      * apply length_non_zero. assumption.
+      * simpl. apply n_lt_m__n_le_m. assumption.
+      * intro m. simpl. apply napp_star; assumption.
+    + specialize (IH1 Hs1re1).
+      destruct IH1 as [s3 [s4 [s5 [h1 [h2 [h3 h4]]]]]].
+      exists s3, s4, (s5 ++ s2).
+      repeat split.
+      * rewrite h1.
+        rewrite (app_assoc _ _ s5 s2).
+        rewrite <- (app_assoc _ s3 _ s2).
+        reflexivity.
+      * assumption.
+      * simpl. assumption.
+      * intro m.
+        rewrite (app_assoc _ s3 _ (s5 ++ s2)).
+        rewrite (app_assoc _ _ s5 s2).
+        specialize (h4 m).
+        rewrite app_assoc in h4.
+        apply MStarApp; assumption.
+Qed.
 End Pumping.
 (** [] *)
 
@@ -2490,7 +2838,13 @@ Qed.
 (** **** Exercise: 2 stars, standard, especially useful (reflect_iff) *)
 Theorem reflect_iff : forall P b, reflect P b -> (P <-> b = true).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros P b h.
+  split.
+  + intro p. destruct b.
+    * reflexivity.
+    * inversion h. contradiction.
+  + intro b_true. rewrite b_true in h. inversion h. assumption.
+Qed.
 (** [] *)
 
 (** So we can think of [reflect] as a variant of the usual "if and only
@@ -2660,7 +3014,9 @@ Definition manual_grade_for_nostutter : option (nat*string) := None.
     others.  Do this with an inductive relation, not a [Fixpoint].  *)
 
 Inductive merge {X:Type} : list X -> list X -> list X -> Prop :=
-(* FILL IN HERE *)
+  | m_empty : merge [] [] []
+  | m_left (x : X) (l1 l2 l3 : list X) : merge l1 l2 l3 -> merge (x :: l1) l2 (x :: l3)
+  | m_right (x : X) (l1 l2 l3 : list X) : merge l1 l2 l3 -> merge l1 (x :: l2) (x :: l3)
 .
 
 Theorem merge_filter : forall (X : Set) (test: X->bool) (l l1 l2 : list X),
@@ -2669,7 +3025,20 @@ Theorem merge_filter : forall (X : Set) (test: X->bool) (l l1 l2 : list X),
   All (fun n => test n = false) l2 ->
   filter test l = l1.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros X test l l1 l2 h1 h2 h3.
+  induction h1.
+  - reflexivity.
+  - simpl. destruct (test x) eqn:test_x.
+    + simpl in h2. destruct h2 as [_ h2].
+      rewrite (IHh1 h2 h3). reflexivity.
+    + simpl in h2. destruct h2 as [test_true _].
+      rewrite test_true in test_x. discriminate test_x.
+  - simpl. destruct (test x) eqn:test_x.
+    + simpl in h3. destruct h3 as [test_false _].
+      rewrite test_false in test_x. discriminate test_x.
+    + simpl in h3. destruct h3 as [_ h3].
+      apply (IHh1 h2 h3).
+Qed.
 
 (* FILL IN HERE *)
 
@@ -2710,17 +3079,24 @@ Proof.
 *)
 
 Inductive pal {X:Type} : list X -> Prop :=
-(* FILL IN HERE *)
+  Pal : forall l, l = rev l -> pal l
 .
 
 Theorem pal_app_rev : forall (X:Type) (l : list X),
   pal (l ++ (rev l)).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros X l.
+  destruct l.
+  - simpl. apply Pal. reflexivity.
+  - apply Pal.
+    rewrite rev_app_distr. rewrite rev_involutive. reflexivity.
+Qed.
 
 Theorem pal_rev : forall (X:Type) (l: list X) , pal l -> l = rev l.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros X l h.
+  inversion h. assumption.
+Qed.
 (** [] *)
 
 (** **** Exercise: 5 stars, standard, optional (palindrome_converse)
@@ -2735,7 +3111,9 @@ Proof.
 Theorem palindrome_converse: forall {X: Type} (l: list X),
     l = rev l -> pal l.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros X l.
+  apply Pal.
+Qed.
 (** [] *)
 
 (** **** Exercise: 4 stars, advanced, optional (NoDup)
@@ -2791,13 +3169,22 @@ Lemma in_split : forall (X:Type) (x:X) (l:list X),
   In x l ->
   exists l1 l2, l = l1 ++ x :: l2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros X x l.
+  induction l as [| h t ih].
+  - intro f. destruct f.
+  - intro h1. simpl in h1. destruct h1 as [h_eq_x | in_x_t].
+    + exists []. exists t. simpl. rewrite h_eq_x. reflexivity.
+    + specialize (ih in_x_t). destruct ih as [l1 [l2 h1]].
+      exists (h :: l1). exists l2.
+      simpl. rewrite h1. reflexivity.
+Qed.
 
 (** Now define a property [repeats] such that [repeats X l] asserts
     that [l] contains at least one repeated element (of type [X]).  *)
 
 Inductive repeats {X:Type} : list X -> Prop :=
-  (* FILL IN HERE *)
+  | r_first : forall x xs, In x xs -> repeats (x :: xs)
+  | r_rest : forall x xs, repeats xs -> repeats (x :: xs) 
 .
 
 (* Do not modify the following line: *)
@@ -2822,7 +3209,9 @@ Theorem pigeonhole_principle: excluded_middle ->
   repeats l1.
 Proof.
   intros EM X l1. induction l1 as [|x l1' IHl1'].
-  (* FILL IN HERE *) Admitted.
+  - intros l2 h1 h2. inversion h2.
+  - 
+Admitted.
 (** [] *)
 
 (* ================================================================= *)
@@ -3004,7 +3393,16 @@ Lemma star_ne : forall (a : ascii) s re,
   a :: s =~ Star re <->
   exists s0 s1, s = s0 ++ s1 /\ a :: s0 =~ re /\ s1 =~ Star re.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros a s re.
+  split.
+  - admit.
+  - intro h.
+    destruct h as [s0 [s1 [h1 [h2 h3]]]].
+    pose proof (MStarApp _ _ _ h2 h3) as h4.
+    simpl in h4.
+    rewrite <- h1 in h4.
+    assumption.
+Admitted.
 (** [] *)
 
 (** The definition of our regex matcher will include two fixpoint
@@ -3018,10 +3416,28 @@ Definition refl_matches_eps m :=
 
     Complete the definition of [match_eps] so that it tests if a given
     regex matches the empty string: *)
-Fixpoint match_eps (re: reg_exp ascii) : bool
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+Fixpoint match_eps (re: reg_exp ascii) : bool :=
+  match re with
+  | EmptySet | Char _ => false
+  | EmptyStr | Star _ => true
+  | App re1 re2 => match_eps re1 && match_eps re2
+  | Union re1 re2 => match_eps re1 || match_eps re2
+  end.
 (** [] *)
 
+Lemma app_equals_nil : forall X l1 l2, l1 ++ l2 = (@nil X) <-> l1 = [] /\ l2 = [].
+Proof.
+  intros X l1 l2.
+  split.
+  + intro h. destruct l1 as [|x xs]; destruct l2 as [|y ys].
+    - split; reflexivity.
+    - split; reflexivity || assumption.
+    - rewrite app_nil_r in h. discriminate h.
+    - discriminate h.
+  + intros [l1_eq_nil l2_eq_nil].
+    rewrite l1_eq_nil, l2_eq_nil.
+    reflexivity.
+Qed.
 (** **** Exercise: 3 stars, standard, optional (match_eps_refl)
 
     Now, prove that [match_eps] indeed tests if a given regex matches
@@ -3029,7 +3445,38 @@ Fixpoint match_eps (re: reg_exp ascii) : bool
     [ReflectT] and [ReflectF].) *)
 Lemma match_eps_refl : refl_matches_eps match_eps.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  unfold refl_matches_eps.
+  intros re.
+  induction re.
+  + apply ReflectF. intro h. inversion h.
+  + apply ReflectT. apply MEmpty.
+  + apply ReflectF. intro h. inversion h.
+  + assert (h : [] =~ App re1 re2 -> [] =~ re1 /\ [] =~ re2).
+    {
+      intro h.
+      inversion h.
+      rewrite app_equals_nil in *.
+      match goal with
+      | h : _ = [] /\ _ = [] |- _ => destruct h as [h1 h2]; rewrite h1, h2 in *
+      end.
+      split; assumption.
+    }
+    simpl. destruct (match_eps re1).
+    - destruct (match_eps re2).
+      * apply ReflectT. inversion IHre1. inversion IHre2. apply (MApp []);
+        assumption.
+      * apply ReflectF. inversion IHre2. intro h1. apply h in h1. destruct h1.
+        contradiction.
+    - apply ReflectF. inversion IHre1. intro h1. apply h in h1. destruct h1.
+      contradiction.
+  + simpl. destruct (match_eps re1).
+    * apply ReflectT. inversion IHre1. apply MUnionL. assumption.
+    * destruct (match_eps re2).
+      - apply ReflectT. inversion IHre2. apply MUnionR. assumption.
+      - apply ReflectF. intro h1. inversion IHre1. inversion IHre2. inversion h1;
+        contradiction.
+  + apply ReflectT. apply MStar0.
+Qed.
 (** [] *)
 
 (** We'll define other functions that use [match_eps]. However, the
