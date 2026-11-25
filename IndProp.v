@@ -3356,7 +3356,22 @@ Lemma app_ne : forall (a : ascii) s re0 re1,
   ([ ] =~ re0 /\ a :: s =~ re1) \/
   exists s0 s1, s = s0 ++ s1 /\ a :: s0 =~ re0 /\ s1 =~ re1.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros a s re0 re1.
+  split.
+  - intro h. inversion h as [| | s1 re1' s2 re2' s1_re1 s2_re2 h1 | | | |]. subst.
+    destruct s1.
+    + simpl in h1. left. split; assumption.
+    + simpl in h1. injection h1 as h2 h3. right. exists s1, s2. rewrite h2 in s1_re1.
+      rewrite h3. repeat split; (assumption || reflexivity).
+  - intro h. destruct h as [h | h].
+    + destruct h as [h1 h2].
+      apply (MApp [] _ _ _ h1 h2).
+    + destruct h as [s0 [s1 [h1 [h2 h3]]]].
+      pose proof (MApp _ _ _ _ h2 h3) as h4.
+      simpl in h4.
+      rewrite <- h1 in h4.
+      assumption.
+Qed.
 (** [] *)
 
 (** [s] is matched by [Union re0 re1] iff [s] matched by
@@ -3395,7 +3410,16 @@ Lemma star_ne : forall (a : ascii) s re,
 Proof.
   intros a s re.
   split.
-  - admit.
+  - generalize dependent s.
+    remember (Star re) as re' eqn:e.
+    induction re'
+    + discriminate e.
+    + discriminate e.
+    + discriminate e.
+    + discriminate e.
+    + discriminate e.
+    + discriminate e.
+    + 
   - intro h.
     destruct h as [s0 [s1 [h1 [h2 h3]]]].
     pose proof (MStarApp _ _ _ h2 h3) as h4.
