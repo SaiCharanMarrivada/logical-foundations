@@ -1989,43 +1989,43 @@ Lemma re_not_empty_correct : forall T (re : reg_exp T),
   (exists s, s =~ re) <-> re_not_empty re = true.
 Proof.
   intros T re.
-  split.
-  - intros [s s_re]. 
-    generalize dependent s.
-    induction re as [| | x | re1 ih1 re2 ih2 | re1 ih1 re2 ih2 | re ih].
-    + intros s f. inversion f.
+  induction re.
+  - split.
+    + intros [s h]. inversion h.
+    + intro h. discriminate h.
+  - split.
     + reflexivity.
+    + intro h. exists []. constructor.
+  - split.
     + reflexivity.
-    + intros s h. simpl.
-      inversion h as [ | | s1 re1' s2 re2' s_re1 s_re2 | | | | ].
-      rewrite andb_true_iff. split.
-      * apply (ih1 s1 s_re1).
-      * apply (ih2 s2 s_re2).
-    + intros s h. simpl.
+    + intro h. exists [t]. constructor.
+  - split.
+    + intros [s h]. inversion h.
+      simpl. apply andb_true_iff. split.
+      * apply IHre1. exists s1. assumption.
+      * apply IHre2. exists s2. assumption.
+    + simpl. rewrite andb_true_iff. intros [h1 h2].
+      apply IHre1 in h1. apply IHre2 in h2.
+      destruct h1 as [s1 h1].
+      destruct h2 as [s2 h2].
+      exists (s1 ++ s2). constructor; assumption.
+  - simpl. split.
+    + intros [s h].
       rewrite orb_true_iff.
-      inversion h as [ | | | s1 re1' re2' s_re1 | s2 re1' re2' s_re2 | | ].
-      * left. apply (ih1 s s_re1).
-      * right. apply (ih2 s s_re2).
+      inversion h. subst.
+      * left. apply IHre1. exists s. assumption.
+      * right. apply IHre2. exists s. assumption.
+    + intro h. apply orb_true_iff in h.
+      destruct h as [h | h].
+      * apply IHre1 in h.
+        destruct h as [s h].
+        exists s. apply MUnionL. assumption.
+      * apply IHre2 in h.
+        destruct h as [s h].
+        exists s. apply MUnionR. assumption.
+  - split.
     + reflexivity.
-  - intro h.
-    induction re as [| | x | re1 ih1 re2 ih2 | re1 ih1 re2 ih2 | re ih].
-    + discriminate h.
-    + exists []. apply MEmpty.
-    + exists [x]. apply MChar.
-    + simpl in h. rewrite andb_true_iff in h. destruct h as [re1_not_empty re2_not_empty].
-      specialize (ih1 re1_not_empty).
-      specialize (ih2 re2_not_empty).
-      destruct ih1 as [s1 s1_re1].
-      destruct ih2 as [s2 s2_re2].
-      exists (s1 ++ s2). apply MApp; assumption.
-    + simpl in h. rewrite orb_true_iff in h. destruct h as [re1_not_empty | re2_not_empty].
-      * specialize (ih1 re1_not_empty).
-        destruct ih1 as [s1 s1_re1].
-        exists s1. apply MUnionL. assumption.
-      * specialize (ih2 re2_not_empty).
-        destruct ih2 as [s2 s2_re2].
-        exists s2. apply MUnionR. assumption.
-    + exists []. apply MStar0.
+    + intro h. exists []. apply MStar0.
 Qed.
 (** [] *)
 
@@ -3706,7 +3706,7 @@ Definition matches_regex m : Prop :=
     regexes. *)
 Fixpoint regex_match (s : string) (re : reg_exp ascii) : bool :=
   match s with
-  | [] => if (match_eps re) then true else false
+  | [] => match_eps re
   | a :: s' => regex_match s' (derive a re)
   end.
 (** [] *)
@@ -3740,6 +3740,7 @@ Proof.
     + apply ReflectT. inversion h. rewrite (derive_corr x re s). assumption.
     + inversion h. apply ReflectF. rewrite (derive_corr x re s). assumption.
 Qed.
+
 (** [] *)
 
 (* 2026-08-24 10:03 *)
