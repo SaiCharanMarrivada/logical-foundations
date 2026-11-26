@@ -3526,7 +3526,7 @@ Fixpoint derive (a : ascii) (re : reg_exp ascii) : reg_exp ascii :=
       if (match_eps re1)
       then Union (derive a re2) (App (derive a re1) re2)
       else App (derive a re1) re2 
-  | _ => re
+  | Star re' => App (derive a re') (Star re') 
   end.
 (** [] *)
 
@@ -3558,40 +3558,35 @@ Qed.
 
 (** "c" =~ App (Char c) EmptyStr: *)
 Example test_der3 : match_eps (derive c (App (Char c) EmptyStr)) = true.
-Admitted.
-(* Proof. *)
-(*   reflexivity. *)
-(* Qed. *)
+Proof.
+  reflexivity.
+Qed.
 
 (** "c" =~ App EmptyStr (Char c): *)
 Example test_der4 : match_eps (derive c (App EmptyStr (Char c))) = true.
-Admitted.
-(* Proof. *)
-(*   reflexivity. *)
-(* Qed. *)
+Proof.
+  reflexivity.
+Qed.
 
 (** "c" =~ Star c: *)
 Example test_der5 : match_eps (derive c (Star (Char c))) = true.
-Admitted.
-(* Proof. *)
-(*   reflexivity. *)
-(* Qed. *)
+Proof.
+  reflexivity.
+Qed.
 
 (** "cd" =~ App (Char c) (Char d): *)
 Example test_der6 :
   match_eps (derive d (derive c (App (Char c) (Char d)))) = true.
-Admitted.
-(* Proof. *)
-(*   reflexivity. *)
-(* Qed. *)
+Proof.
+  reflexivity.
+Qed.
 
 (** "cd" =~ App (Char d) (Char c): *)
 Example test_der7 :
   match_eps (derive d (derive c (App (Char d) (Char c)))) = false.
-Admitted.
-(* Proof. *)
-(*   reflexivity. *)
-(* Qed. *)
+Proof.
+  reflexivity.
+Qed.
 
 (** **** Exercise: 4 stars, standard, optional (derive_corr)
 
@@ -3671,7 +3666,6 @@ Proof.
         -- assumption.
   + intro s.
     simpl.
-    Check union_disj.
     split.
     - intro h. apply union_disj in h. destruct h as [h | h].
       * apply MUnionL. rewrite <- (IHre1 s). assumption.
@@ -3679,12 +3673,21 @@ Proof.
     - intro h. apply union_disj in h. destruct h as [h | h].
       * apply MUnionL. rewrite (IHre1 s). assumption.
       * apply MUnionR. rewrite (IHre2 s). assumption.
-  + intro s.
-    split.
-    intro h.
-    apply star_ne in h.
-    destruct h as [s0 [s1 [h1 [h2 h3]]]].
-Admitted.
+  + intro s. split.
+    - intro h. apply star_ne in h.
+      destruct h as [s0 [s1 [h1 [h2 h3]]]].
+      apply IHre in h2.
+      pose proof (MApp _ _ _ _ h2 h3).
+      rewrite h1.
+      simpl.
+      assumption.
+    - simpl. intro h.
+      inversion h.
+      replace (a :: s1 ++ s2) with ((a :: s1) ++ s2) by reflexivity.
+      apply MStarApp.
+      * apply IHre. assumption.
+      * assumption.
+Qed.
 (** [] *)
 
 (** We'll define the regex matcher using [derive]. However, the only
