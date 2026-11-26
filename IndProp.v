@@ -3520,8 +3520,12 @@ Definition derives d := forall a re, is_der re a (d a re).
 Fixpoint derive (a : ascii) (re : reg_exp ascii) : reg_exp ascii :=
   match re with
   | EmptyStr | EmptySet => EmptySet 
-  | Char x => if (Ascii.eqb x a) then EmptyStr else Char x
+  | Char x => if (Ascii.eqb x a) then EmptyStr else EmptySet 
   | Union re1 re2 => Union (derive a re1) (derive a re2)
+  | App re1 re2 =>
+      if (match_eps re1)
+      then Union (derive a re2) (App (derive a re1) re2)
+      else App (derive a re1) re2 
   | _ => re
   end.
 (** [] *)
@@ -3618,8 +3622,36 @@ Proof.
   induction re.
   + intro s; split; intro h; inversion h.
   + intro s; split; intro h; inversion h.
-  + admit.
-  + admit.
+  + intro s. split.
+    - intro h. inversion h. subst. simpl. rewrite Ascii.eqb_refl.
+      apply MEmpty.
+    - intro h. simpl in h. destruct ((t =? a)%char) eqn:e.
+      * inversion h. subst. rewrite (Ascii.eqb_eq t a) in e.
+        rewrite e. apply MChar.
+      * inversion h.
+  + intro s.
+    split.
+    - intro h.
+      apply app_ne in h. destruct (match_eps re1) eqn:e.
+      * simpl. rewrite e. destruct h as [h | h].
+        -- apply MUnionL. destruct h as [h1 h2]. apply IHre2.
+           assumption.
+        -- destruct h as [s0 [s1 [h1 [h2 h3]]]].
+           apply MUnionR. apply IHre1 in h2. 
+           pose proof (MApp _ _ _ _ h2 h3) as h4.
+           rewrite <- h1 in h4.
+           assumption.
+      * simpl. rewrite e. destruct h as [h | h].
+        -- destruct h as [h1 h2].
+           pose proof (match_eps_refl re1) as h3.
+           rewrite e in h3.
+           inversion h3.
+           contradiction.
+        -- destruct h as [s0 [s1 [h1 [h2 h3]]]].
+           apply IHre1 in h2.
+           pose proof (MApp _ _ _ _ h2 h3) as h4.
+           rewrite <- h1 in h4.
+           assumption.
   + intro s.
     simpl.
     Check union_disj.
@@ -3631,6 +3663,10 @@ Proof.
       * apply MUnionL. rewrite (IHre1 s). assumption.
       * apply MUnionR. rewrite (IHre2 s). assumption.
   + intro s.
+    split.
+    intro h.
+    apply star_ne in h.
+    destruct h as [s0 [s1 [h1 [h2 h3]]]].
 Admitted.
 (** [] *)
 
