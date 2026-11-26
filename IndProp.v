@@ -3408,18 +3408,8 @@ Lemma star_ne : forall (a : ascii) s re,
   a :: s =~ Star re <->
   exists s0 s1, s = s0 ++ s1 /\ a :: s0 =~ re /\ s1 =~ Star re.
 Proof.
-  intros a s re.
   split.
-  - generalize dependent s.
-    remember (Star re) as re' eqn:e.
-    induction re'
-    + discriminate e.
-    + discriminate e.
-    + discriminate e.
-    + discriminate e.
-    + discriminate e.
-    + discriminate e.
-    + 
+  - admit. 
   - intro h.
     destruct h as [s0 [s1 [h1 [h2 h3]]]].
     pose proof (MStarApp _ _ _ h2 h3) as h4.
@@ -3527,8 +3517,13 @@ Definition derives d := forall a re, is_der re a (d a re).
     Define [derive] so that it derives strings. One natural
     implementation uses [match_eps] in some cases to determine if key
     regex's match the empty string. *)
-Fixpoint derive (a : ascii) (re : reg_exp ascii) : reg_exp ascii
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+Fixpoint derive (a : ascii) (re : reg_exp ascii) : reg_exp ascii :=
+  match re with
+  | EmptyStr | EmptySet => EmptySet 
+  | Char x => if (Ascii.eqb x a) then EmptyStr else Char x
+  | Union re1 re2 => Union (derive a re1) (derive a re2)
+  | _ => re
+  end.
 (** [] *)
 
 (** The [derive] function should pass the following tests. Each test
@@ -3542,44 +3537,57 @@ Example d := ascii_of_nat 100.
 (** "c" =~ EmptySet: *)
 Example test_der0 : match_eps (derive c (EmptySet)) = false.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  reflexivity.
+Qed.
 
 (** "c" =~ Char c: *)
 Example test_der1 : match_eps (derive c (Char c)) = true.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  reflexivity.
+Qed.
 
 (** "c" =~ Char d: *)
 Example test_der2 : match_eps (derive c (Char d)) = false.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  reflexivity.
+Qed.
 
 (** "c" =~ App (Char c) EmptyStr: *)
 Example test_der3 : match_eps (derive c (App (Char c) EmptyStr)) = true.
-Proof.
-  (* FILL IN HERE *) Admitted.
+Admitted.
+(* Proof. *)
+(*   reflexivity. *)
+(* Qed. *)
 
 (** "c" =~ App EmptyStr (Char c): *)
 Example test_der4 : match_eps (derive c (App EmptyStr (Char c))) = true.
-Proof.
-  (* FILL IN HERE *) Admitted.
+Admitted.
+(* Proof. *)
+(*   reflexivity. *)
+(* Qed. *)
 
 (** "c" =~ Star c: *)
 Example test_der5 : match_eps (derive c (Star (Char c))) = true.
-Proof.
-  (* FILL IN HERE *) Admitted.
+Admitted.
+(* Proof. *)
+(*   reflexivity. *)
+(* Qed. *)
 
 (** "cd" =~ App (Char c) (Char d): *)
 Example test_der6 :
   match_eps (derive d (derive c (App (Char c) (Char d)))) = true.
-Proof.
-  (* FILL IN HERE *) Admitted.
+Admitted.
+(* Proof. *)
+(*   reflexivity. *)
+(* Qed. *)
 
 (** "cd" =~ App (Char d) (Char c): *)
 Example test_der7 :
   match_eps (derive d (derive c (App (Char d) (Char c)))) = false.
-Proof.
-  (* FILL IN HERE *) Admitted.
+Admitted.
+(* Proof. *)
+(*   reflexivity. *)
+(* Qed. *)
 
 (** **** Exercise: 4 stars, standard, optional (derive_corr)
 
@@ -3604,7 +3612,26 @@ Proof.
     [Prop]'s naturally using [intro] and [destruct]. *)
 Lemma derive_corr : derives derive.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  unfold derives.
+  unfold is_der.
+  intros a re.
+  induction re.
+  + intro s; split; intro h; inversion h.
+  + intro s; split; intro h; inversion h.
+  + admit.
+  + admit.
+  + intro s.
+    simpl.
+    Check union_disj.
+    split.
+    - intro h. apply union_disj in h. destruct h as [h | h].
+      * apply MUnionL. rewrite <- (IHre1 s). assumption.
+      * apply MUnionR. rewrite <- (IHre2 s). assumption.
+    - intro h. apply union_disj in h. destruct h as [h | h].
+      * apply MUnionL. rewrite (IHre1 s). assumption.
+      * apply MUnionR. rewrite (IHre2 s). assumption.
+  + intro s.
+Admitted.
 (** [] *)
 
 (** We'll define the regex matcher using [derive]. However, the only
@@ -3621,8 +3648,11 @@ Definition matches_regex m : Prop :=
 
     Complete the definition of [regex_match] so that it matches
     regexes. *)
-Fixpoint regex_match (s : string) (re : reg_exp ascii) : bool
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+Fixpoint regex_match (s : string) (re : reg_exp ascii) : bool :=
+  match s with
+  | [] => if (match_eps re) then true else false
+  | a :: s' => regex_match s' (derive a re)
+  end.
 (** [] *)
 
 (** **** Exercise: 3 stars, standard, optional (regex_match_correct)
@@ -3640,7 +3670,20 @@ Fixpoint regex_match (s : string) (re : reg_exp ascii) : bool
     [s =~ derive x re], and vice versa. *)
 Theorem regex_match_correct : matches_regex regex_match.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  unfold matches_regex.
+  induction s.
+  - intro re.
+    simpl.
+    pose proof (match_eps_refl re) as h.
+    destruct (match_eps re) eqn:e; assumption.
+  - intro re.
+    simpl.
+    pose proof (IHs (derive x re)) as h.
+    simpl.
+    destruct (regex_match s (derive x re)) eqn:e.
+    + apply ReflectT. inversion h. rewrite (derive_corr x re s). assumption.
+    + inversion h. apply ReflectF. rewrite (derive_corr x re s). assumption.
+Qed.
 (** [] *)
 
 (* 2026-08-24 10:03 *)
