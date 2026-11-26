@@ -3652,6 +3652,23 @@ Proof.
            pose proof (MApp _ _ _ _ h2 h3) as h4.
            rewrite <- h1 in h4.
            assumption.
+    - destruct (match_eps re1) eqn:e; simpl; rewrite e.
+      * intro h. apply union_disj in h. destruct h as [h | h].
+        -- pose proof (match_eps_refl re1) as h1.
+           rewrite e in h1.
+           inversion h1 as [h2|].
+           apply IHre2 in h.
+           apply (MApp _ _ _ _ h2 h).
+        -- inversion h. subst.
+           replace (a :: s1 ++ s2) with ((a :: s1) ++ s2) by reflexivity.
+           apply MApp.
+           ** apply IHre1. assumption.
+           ** assumption.
+      * intro h. inversion h.
+        replace (a :: s1 ++ s2) with ((a :: s1) ++ s2) by reflexivity.
+        apply MApp.
+        -- apply IHre1. assumption.
+        -- assumption.
   + intro s.
     simpl.
     Check union_disj.
