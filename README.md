@@ -17,7 +17,7 @@ in Rocq 9.2. The book's own description of these files is in [`README`](README).
 - [ ] 7. IndProp: Inductively Defined Propositions
 - [x] 8. Maps: Total and Partial Maps
 - [x] 9. ProofObjects: The Curry-Howard Correspondence
-- [ ] 10. IndPrinciples: Induction Principles
+- [x] 10. IndPrinciples: Induction Principles
 - [ ] 11. CurryHoward: A Formal Development of the Curry-Howard Correspondence
 - [ ] 12. Rel: Properties of Relations
 - [ ] 13. Imp: Simple Imperative Programs
