@@ -3090,11 +3090,8 @@ Proof.
   intros X l.
   induction l as [| x xs IHxs].
   - simpl. constructor.
-  - replace (x :: xs) with ([x] ++ xs) by reflexivity. 
-    rewrite rev_app_distr.
-    rewrite <- (app_assoc _ [x] xs _).
-    rewrite (app_assoc _ xs (rev xs) _).
-    simpl.
+  - simpl.
+    rewrite app_assoc.
     constructor.
     assumption.
 Qed.
@@ -3102,7 +3099,11 @@ Qed.
 Theorem pal_rev : forall (X:Type) (l: list X) , pal l -> l = rev l.
 Proof.
   intros X l h.
-  inversion h. assumption.
+  induction h as [|x | x xs h' IH].
+  + reflexivity.
+  + reflexivity.
+  + simpl. rewrite rev_app_distr.
+    simpl. rewrite <- IH. reflexivity.
 Qed.
 (** [] *)
 
