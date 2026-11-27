@@ -3079,17 +3079,24 @@ Qed.
 *)
 
 Inductive pal {X:Type} : list X -> Prop :=
-  Pal : forall l, l = rev l -> pal l
+  | p_empty : pal []
+  | p_singleton (x : X) : pal [x]
+  | p_step (x : X) (xs : list X) : pal xs -> pal (x :: xs ++ [x])
 .
 
 Theorem pal_app_rev : forall (X:Type) (l : list X),
   pal (l ++ (rev l)).
 Proof.
   intros X l.
-  destruct l.
-  - simpl. apply Pal. reflexivity.
-  - apply Pal.
-    rewrite rev_app_distr. rewrite rev_involutive. reflexivity.
+  induction l as [| x xs IHxs].
+  - simpl. constructor.
+  - replace (x :: xs) with ([x] ++ xs) by reflexivity. 
+    rewrite rev_app_distr.
+    rewrite <- (app_assoc _ [x] xs _).
+    rewrite (app_assoc _ xs (rev xs) _).
+    simpl.
+    constructor.
+    assumption.
 Qed.
 
 Theorem pal_rev : forall (X:Type) (l: list X) , pal l -> l = rev l.
@@ -3409,7 +3416,7 @@ Lemma star_ne : forall (a : ascii) s re,
   exists s0 s1, s = s0 ++ s1 /\ a :: s0 =~ re /\ s1 =~ Star re.
 Proof.
   split.
-  - admit. 
+  - admit.
   - intro h.
     destruct h as [s0 [s1 [h1 [h2 h3]]]].
     pose proof (MStarApp _ _ _ h2 h3) as h4.
