@@ -19,7 +19,7 @@ in Rocq 9.2. The book's own description of these files is in [`README`](README).
 - [x] 9. ProofObjects: The Curry-Howard Correspondence
 - [x] 10. IndPrinciples: Induction Principles
 - [ ] 11. CurryHoward: A Formal Development of the Curry-Howard Correspondence
-- [ ] 12. Rel: Properties of Relations
+- [x] 12. Rel: Properties of Relations
 - [ ] 13. Imp: Simple Imperative Programs
 - [ ] 14. ImpParser: Lexing and Parsing in Rocq
 - [ ] 15. ImpCEvalFun: An Evaluation Function for Imp
