@@ -273,7 +273,9 @@ Qed.
 Theorem ex_PQR_provable_rocq : forall (P Q R : Prop),
   (P -> Q -> R) -> (P -> Q) -> P -> R.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros P Q R h1 h2 p.
+  exact (h1 p (h2 p)).
+Qed.
 
 (** Second, prove it using natural deduction.
 
@@ -283,7 +285,12 @@ Proof.
 
 Theorem ex_PQR_provable_nd : provable [] ex_PQR.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  unfold ex_PQR.
+  repeat apply implies_intro.
+  apply implies_elim with (atom "Q").
+  + apply implies_elim with (atom "P"); by_assumption.
+  + apply implies_elim with (atom "P"); by_assumption.
+Qed.
 
 (** [] *)
 
@@ -297,19 +304,31 @@ Theorem implies_trans : forall (P Q R : string),
            (implies (implies (atom Q) (atom R))
                     (implies (atom P) (atom R)))).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros P Q R. repeat apply implies_intro.
+  apply implies_elim with (atom Q).
+  + by_assumption.
+  + apply implies_elim with (atom P); by_assumption. 
+Qed.
 
 Theorem exfalso_quodlibet : forall (P : string),
   provable [] (implies false (atom P)).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intro P. apply implies_intro.
+  apply false_elim.
+  by_assumption.
+Qed.
 
 Theorem contrapositive : forall (P Q : string),
   provable []
   (implies (implies (atom P) (atom Q))
            (implies (not (atom Q)) (not (atom P)))).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros P Q.
+  repeat apply implies_intro.
+  apply implies_elim with (atom Q).
+  + by_assumption.
+  + apply implies_elim with (atom P); by_assumption.
+Qed.
 
 (** [] *)
 
@@ -458,7 +477,7 @@ Example e_I_typable :
         |- fun (x : T) => x : T -> T
 *)
 Proof.
-  unfold e_I. apply t_abs. by_assumption.
+  unfold e_I. apply t_abs. by_assumption. 
 Qed.
 
 Example e_K_typable :
@@ -487,7 +506,12 @@ Theorem e_S_typable :
            (arrow (arrow (tvar "T") (tvar "U"))
                   (arrow (tvar "T") (tvar "V")))).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  unfold e_S.
+  repeat apply t_abs.
+  apply t_app with (t1 := tvar "U").
+  + apply t_app with (t1 := tvar "T"); by_assumption.
+  + apply t_app with (t1 := tvar "T"); by_assumption.
+Qed.
 
 (** [] *)
 
@@ -502,7 +526,15 @@ Definition prog_B :=
 Theorem prog_B_typable : exists (T : type),
   hastype [] prog_B T.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  unfold prog_B.
+  exists (arrow (arrow (tvar "Y") (tvar "Z"))
+         (arrow (arrow (tvar "X") (tvar "Y"))
+                (arrow (tvar "X") (tvar "Z")))).
+  repeat apply t_abs.
+  apply t_app with (t1 := tvar "Y").
+  + by_assumption.
+  + apply t_app with (t1 := tvar "X"); by_assumption.
+Qed.
 
 Definition prog_C :=
   (abs "f" (arrow (tvar "X") (arrow (tvar "Y") (tvar "Z" )))
@@ -513,7 +545,14 @@ Definition prog_C :=
 Theorem prog_C_typable : exists (T : type),
   hastype [] prog_C T.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  unfold prog_C.
+  exists (arrow (arrow (tvar "X") (arrow (tvar "Y") (tvar "Z")))
+         (arrow (tvar "Y") (arrow (tvar "X") (tvar "Z")))).
+  repeat apply t_abs.
+  apply t_app with (t1 := tvar "Y").
+  + apply t_app with (t1 := tvar "X"); by_assumption.
+  + by_assumption.
+Qed.
 
 Definition prog_W_type :=
   arrow (arrow (tvar "X") (arrow (tvar "X") (tvar "Y")))
@@ -522,7 +561,15 @@ Definition prog_W_type :=
 Theorem prog_W_typable : exists (e : expr),
   hastype [] e prog_W_type.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  exists (abs "f" (arrow (tvar "X") (arrow (tvar "X") (tvar "Y")))
+           (abs "x" (tvar "X")
+             (app (app (var "f") (var "x")) (var "x")))).
+  unfold prog_W_type.
+  repeat apply t_abs.
+  apply t_app with (t1 := tvar "X").
+  + apply t_app with (t1 := tvar "X"); by_assumption.
+  + by_assumption.
+Qed.
 
 (** [] *)
 

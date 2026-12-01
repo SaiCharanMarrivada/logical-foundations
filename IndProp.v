@@ -1886,9 +1886,16 @@ Definition EmptyStr' {T:Type} := @Star T (EmptySet).
 (** State and prove that this [EmptyStr'] definition matches exactly
    the same strings as the [EmptyStr] constructor. *)
 
-(* FILL IN HERE
-
-    [] *)
+Theorem empty_str_not_needed : forall T s, s =~ EmptyStr <-> s =~ @EmptyStr' T.
+Proof.
+  intros T s.
+  split.
+  + intro h. inversion h. subst. apply MStar0.
+    Print MStarApp.
+  + intro h. inversion h as [ | | | | | | s1 s2 re h1 ]; subst.
+    * apply MEmpty.
+    * inversion h1.
+Qed.
 
 (** Since the definition of [exp_match] has a recursive
     structure, we might expect that proofs involving regular
@@ -3040,8 +3047,6 @@ Proof.
       apply (IHh1 h2 h3).
 Qed.
 
-(* FILL IN HERE *)
-
 (** [] *)
 
 (** **** Exercise: 5 stars, advanced, optional (filter_challenge_2)
@@ -3119,9 +3124,7 @@ Qed.
 Theorem palindrome_converse: forall {X: Type} (l: list X),
     l = rev l -> pal l.
 Proof.
-  intros X l.
-  apply Pal.
-Qed.
+Admitted.
 (** [] *)
 
 (** **** Exercise: 4 stars, advanced, optional (NoDup)
@@ -3142,8 +3145,8 @@ End RecallIn.
     l1 l2], which should be provable exactly when [l1] and [l2] are
     lists (with elements of type X) that have no elements in
     common. *)
-
-(* FILL IN HERE *)
+Definition disjoint (A : Type) (l1 l2 : list A) :=
+  forall x, In x l1 -> ~In x l2. 
 
 (** Next, use [In] to define an inductive proposition [NoDup X
     l], which should be provable exactly when [l] is a list (with
@@ -3151,8 +3154,9 @@ End RecallIn.
     other.  For example, [NoDup nat [1;2;3;4]] and [NoDup
     bool []] should be provable, while [NoDup nat [1;2;1]] and
     [NoDup bool [true;true]] should not be.  *)
-
-(* FILL IN HERE *)
+Inductive NoDup {A : Type} : list A -> Prop :=
+  | n_empty : NoDup []
+  | n_cons : forall x xs, ~(In x xs) -> NoDup xs -> NoDup (x :: xs).
 
 (** Finally, state and prove one or more interesting theorems relating
     [disjoint], [NoDup] and [++] (list append).  *)
@@ -3216,9 +3220,6 @@ Theorem pigeonhole_principle: excluded_middle ->
   length l2 < length l1 ->
   repeats l1.
 Proof.
-  intros EM X l1. induction l1 as [|x l1' IHl1'].
-  - intros l2 h1 h2. inversion h2.
-  - 
 Admitted.
 (** [] *)
 
