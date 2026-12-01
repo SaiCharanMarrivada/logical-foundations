@@ -775,7 +775,17 @@ Proof. reflexivity. Qed.
 
 Lemma in_snd : forall (X Y Z : Type) (x : X) (y : Y) (f : Y -> Z) (l : list (X*Y)),
   In (x, y) l -> In (f y) (map f (map snd l)).
-Proof. (* FILL IN HERE *) Admitted.
+Proof.
+  intros X Y Z x y f l.
+  induction l as [| [x' y'] xs' IH].
+  + intro h. destruct h.
+  + simpl. intro h.
+    destruct h as [h | h].
+    - inversion h; subst.
+      left. reflexivity.
+    - specialize (IH h).
+      right. assumption.
+Qed.
 
 (** [] *)
 
