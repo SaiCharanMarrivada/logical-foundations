@@ -802,7 +802,18 @@ Qed.
 Theorem curry_howard : forall E e t,
   hastype E e t ->
   provable (assumptions_of_tenv E) (proposition_of_type t).
-Proof. (* FILL IN HERE *) Admitted.
+Proof.
+  intros E e t h.
+  induction h as [ 
+    E x t h_in
+    | E x t1 e t2 h_body ih_body
+    | E e1 t1 t2 e2 h_fun ih_fun h_arg ih_arg ].
+  - apply in_snd with (f := proposition_of_type) in h_in.
+    apply axiom. exact h_in.
+  - simpl. apply implies_intro. exact ih_body.
+  - simpl in ih_fun, ih_arg.
+    exact (implies_elim _ _ _ ih_fun ih_arg).
+Qed.
 
 (** [] *)
 
