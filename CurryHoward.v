@@ -804,7 +804,7 @@ Theorem curry_howard : forall E e t,
   provable (assumptions_of_tenv E) (proposition_of_type t).
 Proof.
   intros E e t h.
-  induction h as [ 
+  induction h as [
     E x t h_in
     | E x t1 e t2 h_body ih_body
     | E e1 t1 t2 e2 h_fun ih_fun h_arg ih_arg ].
@@ -958,7 +958,13 @@ Ltac by_assumption :=
 Theorem false_iff_inconsistency : forall (p : proposition),
   provable [] (iff false (and p (not p))).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros p.
+  apply and_intro; apply implies_intro.
+  + apply false_elim. by_assumption.
+  + apply implies_elim with (p := p).
+    - apply (and_elim_R) with (p := p). by_assumption.
+    - apply (and_elim_L) with (q := not p). by_assumption.
+Qed.
 
 (** [] *)
 
@@ -969,7 +975,11 @@ Proof.
 Theorem and_comm : forall (p q : proposition),
   provable [] (iff (and p q) (and q p)).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros p q.
+  apply and_intro.
+  all: apply implies_intro; apply and_intro;
+  [eapply and_elim_R | eapply and_elim_L]; by_assumption.
+Qed.
 
 (** [] *)
 
@@ -980,7 +990,17 @@ Proof.
 Theorem or_comm : forall (p q : proposition),
   provable [] (iff (or p q) (or q p)).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros p q.
+  apply and_intro; apply implies_intro.
+  + apply or_elim with (p := p) (q := q).
+    - apply or_intro_R. by_assumption.
+    - apply or_intro_L. by_assumption.
+    - by_assumption.
+  + apply or_elim with (p := q) (q := p).
+    - apply or_intro_R. by_assumption.
+    - apply or_intro_L. by_assumption.
+    - by_assumption.
+Qed.
 
 (** [] *)
 
@@ -991,7 +1011,26 @@ Proof.
 Theorem and_distr_or : forall (p q r : proposition),
   provable [] (iff (and p (or q r)) (or (and p q) (and p r))).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros p q r.
+  apply and_intro; apply implies_intro.
+  + apply or_elim with (p := q) (q := r).
+    - apply or_intro_L. apply and_intro.
+      * apply and_elim_L with (q := or q r). by_assumption.
+      * by_assumption.
+    - apply or_intro_R. apply and_intro.
+      * eapply and_elim_L. by_assumption.
+      * by_assumption.
+    - eapply and_elim_R. by_assumption.
+  + apply and_intro.
+    - apply or_elim with (p := (and p q)) (q := (and p r)).
+      * apply and_elim_L with (q := q). by_assumption.
+      * eapply and_elim_L. by_assumption.
+      * by_assumption.
+    - apply or_elim with (p := (and p q)) (q := and p r).
+      * apply or_intro_L. apply and_elim_R with (p := p). by_assumption.
+      * apply or_intro_R. apply and_elim_R with (p := p). by_assumption.
+      * by_assumption.
+Qed.
 
 (** [] *)
 
@@ -1002,7 +1041,25 @@ Proof.
 Theorem or_distr_and : forall (p q r : proposition),
   provable [] (iff (or p (and q r)) (and (or p q) (or p r))).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros p q r.
+  apply and_intro; apply implies_intro.
+  + apply and_intro.
+    - apply or_elim with (p := p) (q := and q r).
+      * apply or_intro_L. by_assumption.
+      * apply or_intro_R. apply and_elim_L with (q := r). by_assumption.
+      * by_assumption.
+    - apply or_elim with (p := p) (q := and q r).
+      * apply or_intro_L. by_assumption.
+      * apply or_intro_R. apply and_elim_R with (p := q). by_assumption.
+      * by_assumption.
+  + apply or_elim with (p := p) (q := r).
+    - apply or_intro_L. by_assumption.
+    - apply or_elim with (p := p) (q := q).
+      * apply or_intro_L. by_assumption.
+      * apply or_intro_R. apply and_intro; by_assumption.
+      * apply and_elim_L with (q := or p r). by_assumption.
+    - apply and_elim_R with (p := or p q). by_assumption.
+Qed.
 
 (** [] *)
 
@@ -1193,7 +1250,15 @@ Theorem swap_product :
   forall (t1 t2 : type), exists (e : expr),
     hastype [] e (arrow (product t1 t2) (product t2 t1)).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros t1 t2.
+  Print abs.
+  exists (abs "p" (product t1 t2) 
+            (pair (snd (var "p")) (fst (var "p")))).
+  apply t_abs.
+  apply t_pair.
+  - apply t_snd with (t1 := t1). by_assumption.
+  - apply t_fst with (t2 := t2). by_assumption.
+Qed.
 
 (** [] *)
 
@@ -1205,7 +1270,18 @@ Theorem swap_sum :
   forall (t1 t2 : type), exists (e : expr),
     hastype [] e (arrow (sum t1 t2) (sum t2 t1)).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros t1 t2.
+  Print case.
+  exists (abs "s" (sum t1 t2) 
+    (case (var "s")
+      "l" t1 (inr (var "l"))
+      "r" t2 (inl (var "r")))).
+  apply t_abs.
+  apply t_case.
+  + by_assumption.
+  + apply t_inr. by_assumption.
+  + apply t_inl. by_assumption.
+Qed.
 
 (** [] *)
 
@@ -1218,7 +1294,22 @@ Theorem product_of_sum__sum_of_product :
   forall (t1 t2 t3 : type), exists (e : expr),
     hastype [] e (arrow (product t1 (sum t2 t3))
                         (sum (product t1 t2) (product t1 t3))).
-Proof. (* FILL IN HERE *) Admitted.
+Proof.
+  intros t1 t2 t3.
+  exists (abs "v" (product t1 (sum t2 t3))
+    (case (snd (var "v"))
+      "l" t2 (inl (pair (fst (var "v")) (var "l")))
+      "r" t3 (inr (pair (fst (var "v")) (var "r"))))).
+  apply t_abs.
+  apply t_case.
+  + apply t_snd with (t1 := t1). by_assumption.
+  + apply t_inl. apply t_pair.
+    - eapply t_fst. by_assumption.
+    - by_assumption.
+  + apply t_inr. apply t_pair.
+    - eapply t_fst. by_assumption.
+    - by_assumption.
+Qed.
 
 (** [] *)
 
@@ -1278,8 +1369,35 @@ Definition assumptions_of_tenv (E : tenv) : list proposition :=
 Theorem curry_howard_extended : forall E e t,
   hastype E e t ->
   provable (assumptions_of_tenv E) (proposition_of_type t).
-Proof. (* FILL IN HERE *) Admitted.
-
+Proof.
+  intros E e t h.
+  induction h as [
+    E x t h_in
+    | E x t1 e t2 h_body ih_body
+    | E e1 t1 t2 e2 h_fun ih_fun h_arg ih_arg
+    | E e t h_empty ih_empty
+    | E e1 e2 t1 t2 h_e1 ih_e1 h_e2 ih_e2
+    | E e t1 t2 h_pair ih_pair
+    | E e t1 t2 h_pair ih_pair
+    | E e t1 t2 h_left ih_left
+    | E e t1 t2 h_right ih_right
+    | E e x1 t1 e1 x2 t2 e2 t h_sum ih_sum h_left ih_left h_right ih_right ].
+  - apply Implicational.in_snd with (f := proposition_of_type) in h_in.
+    apply axiom. assumption.
+  - simpl. apply implies_intro. assumption.
+  - exact (implies_elim _ _ _ ih_fun ih_arg).
+  - simpl in ih_empty. apply false_elim. assumption.
+  - simpl. apply and_intro; assumption.
+  - simpl in ih_pair. apply and_elim_L with (q := proposition_of_type t2).
+    assumption.
+  - simpl in ih_pair. apply and_elim_R with (p := proposition_of_type t1).
+    assumption.
+  - simpl. apply or_intro_L. assumption.
+  - simpl. apply or_intro_R. assumption.
+  - simpl in ih_sum.
+    eapply or_elim with (p := proposition_of_type t1) (q := proposition_of_type t2);
+    assumption.
+Qed.
 (** [] *)
 
 (* ################################################################# *)
