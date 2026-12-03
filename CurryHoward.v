@@ -1467,7 +1467,66 @@ Definition tenv_of_assumptions (A : list proposition) : tenv :=
 Theorem curry_howard_converse : forall A p,
   provable A p ->
   exists e, hastype (tenv_of_assumptions A) e (type_of_proposition p).
-Proof. (* FILL IN HERE *) Admitted.
+Proof.
+  intros A p h.
+  induction h as [
+    A p h_in
+    | A p q h_body ih_body
+    | A p q h_imp ih_imp h_arg ih_arg
+    | A p h_false ih_false
+    | A p q h_p ih_p h_q ih_q
+    | A p q h_and ih_and
+    | A p q h_and ih_and
+    | A p q h_p ih_p
+    | A p q h_q ih_q
+    | A p q r h_left ih_left h_right ih_right h_or ih_or ].
+  + exists (var (string_of_proposition p)).
+    apply t_var.
+    apply (in_map (fun p => (string_of_proposition p, type_of_proposition p))).
+    assumption.
+  + destruct ih_body as [e h1].
+    simpl.
+    exists (abs (string_of_proposition p) (type_of_proposition p) e).
+    apply t_abs.
+    assumption.
+  + destruct ih_imp as [e1 he1].
+    destruct ih_arg as [e2 he2].
+    exists (app e1 e2).
+    apply t_app with (t1 := type_of_proposition p); assumption.
+  + destruct ih_false as [e h1].
+    simpl in h1.
+    exists (magic (type_of_proposition p) e).
+    apply t_magic.
+    assumption.
+  + destruct ih_p as [e1 he1].
+    destruct ih_q as [e2 he2].
+    exists (pair e1 e2).
+    simpl.
+    apply t_pair; assumption.
+  + destruct ih_and as [e h1].
+    exists (fst e).
+    apply t_fst with (t2 := type_of_proposition q).
+    assumption.
+  + destruct ih_and as [e h1].
+    exists (snd e).
+    apply t_snd with (t1 := type_of_proposition p).
+    assumption.
+  + destruct ih_p as [e h1].
+    exists (inl e).
+    apply t_inl.
+    assumption.
+  + destruct ih_q as [e h1].
+    exists (inr e).
+    apply t_inr.
+    assumption.
+  + destruct ih_left as [e1 he1].
+    destruct ih_right as [e2 he2].
+    destruct ih_or as [e3 he3].
+    exists (case e3
+      (string_of_proposition p) (type_of_proposition p) e1
+      (string_of_proposition q) (type_of_proposition q) e2).
+    apply t_case; assumption.
+Qed.
 
 (** [] *)
 
