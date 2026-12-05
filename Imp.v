@@ -891,7 +891,7 @@ Inductive bevalR: bexp -> bool -> Prop :=
   | EvalBGt (a1 a2 : aexp) (n1 n2 : nat) :
       (a1 ==> n1) ->
       (a2 ==> n2) ->
-      BGt a1 a2 ==>b negb (n1 <=? n2) 
+      BGt a1 a2 ==>b negb (n1 <=? n2)
   | EvalBNot (b : bexp) (b' : bool) :
       (b ==>b b') ->
       BNot b ==>b negb b'
@@ -910,7 +910,7 @@ Proof.
     induction h; try reflexivity; simpl;
     rewrite ?aevalR_iff_aeval in *; subst;
     reflexivity.
-  - generalize dependent bv; 
+  - generalize dependent bv;
     induction b;
     simpl; intros bv h; rewrite <- h;
     constructor; rewrite ?aevalR_iff_aeval; try reflexivity;
@@ -1638,15 +1638,34 @@ Check @ceval_example2.
     which you can reverse-engineer to discover the program you should
     write.  The proof of that theorem will be somewhat lengthy. *)
 
-Definition pup_to_n : com
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+Definition pup_to_n : com :=
+  <{Y := 0;
+    while X <> 0 do
+      Y := Y + X;
+      X := X - 1
+    end}>.
 
 Theorem pup_to_2_ceval :
   (X !-> 2) =[
     pup_to_n
   ]=> (X !-> 0 ; Y !-> 3 ; X !-> 1 ; Y !-> 2 ; Y !-> 0 ; X !-> 2).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  (* unfold pup_to_n. *)
+  (* repeat econstructor. *)
+  unfold pup_to_n.
+  apply E_Seq with (Y !-> 0 ; X !-> 2).
+  + apply E_Asgn. reflexivity.
+  + eapply E_WhileTrue.
+    - reflexivity.
+    - eapply E_Seq.
+      * apply E_Asgn. reflexivity.
+      * apply E_Asgn. reflexivity.
+    - eapply E_WhileTrue.
+      * reflexivity.
+      * eapply E_Seq; apply E_Asgn; reflexivity.
+      * eapply E_WhileFalse. reflexivity.
+Qed.
+
 (** [] *)
 
 (* ================================================================= *)
