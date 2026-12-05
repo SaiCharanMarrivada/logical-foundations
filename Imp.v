@@ -462,23 +462,40 @@ Admitted.
     it is sound.  Use the tacticals we've just seen to make the proof
     as short and elegant as possible. *)
 
-Fixpoint optimize_0plus_b (b : bexp) : bexp
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+Fixpoint optimize_0plus_b (b : bexp) : bexp :=
+  match b with
+  | BEq a1 a2 => BEq (optimize_0plus a1) (optimize_0plus a2)
+  | BNeq a1 a2 => BNeq (optimize_0plus a1) (optimize_0plus a2)
+  | BLe a1 a2 => BLe (optimize_0plus a1) (optimize_0plus a2)
+  | BGt a1 a2 => BGt (optimize_0plus a1) (optimize_0plus a2)
+  | BNot b => BNot (optimize_0plus_b b)
+  | BAnd b1 b2 => BAnd (optimize_0plus_b b1) (optimize_0plus_b b2)
+  | _ => b
+  end.
+
+Compute optimize_0plus_b (BGt (APlus (ANum 0) (ANum 4)) (ANum 8)).
 
 Example optimize_0plus_b_test1:
   optimize_0plus_b (BNot (BGt (APlus (ANum 0) (ANum 4)) (ANum 8))) =
                    (BNot (BGt (ANum 4) (ANum 8))).
-Proof. (* FILL IN HERE *) Admitted.
+Proof.
+  reflexivity.
+Qed.
 
 Example optimize_0plus_b_test2:
   optimize_0plus_b (BAnd (BLe (APlus (ANum 0) (ANum 4)) (ANum 5)) BTrue) =
                    (BAnd (BLe (ANum 4) (ANum 5)) BTrue).
-Proof. (* FILL IN HERE *) Admitted.
+Proof. reflexivity. Qed.
 
 Theorem optimize_0plus_b_sound : forall b,
   beval (optimize_0plus_b b) = beval b.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  induction b; simpl; rewrite ?optimize_0plus_sound; try reflexivity.
+  (* BNot *)
+  - rewrite IHb. reflexivity.
+  (* BAnd *)
+  - rewrite IHb1, IHb2. reflexivity.
+Qed.
 (** [] *)
 
 (** **** Exercise: 4 stars, standard, optional (optimize)
@@ -857,14 +874,51 @@ Qed.
 
 Reserved Notation "e '==>b' b" (at level 90, left associativity).
 Inductive bevalR: bexp -> bool -> Prop :=
-(* FILL IN HERE *)
+  | EvalBTrue : BTrue ==>b true
+  | EvalBFalse : BFalse ==>b false
+  | EvalBEq (a1 a2 : aexp) (n1 n2 : nat) :
+      (a1 ==> n1) ->
+      (a2 ==> n2) ->
+      BEq a1 a2 ==>b n1 =? n2
+  | EvalBNeq (a1 a2 : aexp) (n1 n2 : nat) :
+      (a1 ==> n1) ->
+      (a2 ==> n2) ->
+      BNeq a1 a2 ==>b negb (n1 =? n2)
+  | EvalBLe (a1 a2 : aexp) (n1 n2 : nat) :
+      (a1 ==> n1) ->
+      (a2 ==> n2) ->
+      BLe a1 a2 ==>b (n1 <=? n2)
+  | EvalBGt (a1 a2 : aexp) (n1 n2 : nat) :
+      (a1 ==> n1) ->
+      (a2 ==> n2) ->
+      BGt a1 a2 ==>b negb (n1 <=? n2) 
+  | EvalBNot (b : bexp) (b' : bool) :
+      (b ==>b b') ->
+      BNot b ==>b negb b'
+  | EvalBAnd (b1 b2 : bexp) (b1' b2' : bool) :
+      (b1 ==>b b1') ->
+      (b2 ==>b b2') ->
+      BAnd b1 b2 ==>b (b1' && b2')
 where "e '==>b' b" := (bevalR e b) : type_scope
 .
 
 Lemma bevalR_iff_beval : forall b bv,
   b ==>b bv <-> beval b = bv.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  split.
+  - intro h.
+    induction h; try reflexivity; simpl;
+    rewrite ?aevalR_iff_aeval in *; subst;
+    reflexivity.
+  - generalize dependent bv; 
+    induction b;
+    simpl; intros bv h; rewrite <- h;
+    constructor; rewrite ?aevalR_iff_aeval; try reflexivity;
+    (* BNot BAnd *)
+    repeat match goal with
+    | [ h : forall _,  _ |- _ ] => apply h
+    end; reflexivity.
+Qed.
 (** [] *)
 
 End AExp.
@@ -1565,7 +1619,12 @@ Example ceval_example2:
     Z := 2
   ]=> (Z !-> 2 ; Y !-> 1 ; X !-> 0).
 Proof.
-  (* FILL IN HERE *) Admitted.
+  apply E_Seq with (X !-> 0).
+  + apply E_Asgn. reflexivity.
+  + eapply E_Seq.
+    - eapply E_Asgn. reflexivity.
+    - eapply E_Asgn. reflexivity.
+Qed.
 (** [] *)
 
 Set Printing Implicit.
