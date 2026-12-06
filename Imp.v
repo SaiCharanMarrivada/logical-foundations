@@ -1922,8 +1922,27 @@ Inductive sinstr : Type :=
 
 Fixpoint s_execute (st : state) (stack : list nat)
                    (prog : list sinstr)
-                 : list nat
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+                 : list nat :=
+  match prog with
+  | [] => stack
+  | (SPush n) :: xs => s_execute st (n :: stack) xs
+  | (SLoad x) :: xs => s_execute st ((st x) :: stack) xs
+  | SPlus :: xs =>
+      match stack with
+      | n :: m :: stack' => s_execute st ((m + n) :: stack') xs
+      | _ => s_execute st stack xs
+      end
+  | SMinus :: xs =>
+      match stack with
+      | n :: m :: stack' => s_execute st ((m - n) :: stack') xs
+      | _ => s_execute st stack xs
+      end
+  | SMult :: xs =>
+      match stack with
+      | n :: m :: stack' => s_execute st ((m * n) :: stack') xs
+      | _ => s_execute st stack xs
+      end
+  end.
 
 Check s_execute.
 
@@ -1931,20 +1950,26 @@ Example s_execute1 :
      s_execute empty_st []
        [SPush 5; SPush 3; SPush 1; SMinus]
    = [2; 5].
-(* FILL IN HERE *) Admitted.
+Proof. reflexivity. Qed.
 
 Example s_execute2 :
      s_execute (X !-> 3) [3;4]
        [SPush 4; SLoad X; SMult; SPlus]
    = [15; 4].
-(* FILL IN HERE *) Admitted.
+Proof. reflexivity. Qed.
 
 (** Next, write a function that compiles an [aexp] into a stack
     machine program. The effect of running the program should be the
     same as pushing the value of the expression on the stack. *)
 
-Fixpoint s_compile (e : aexp) : list sinstr
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+Fixpoint s_compile (e : aexp) : list sinstr :=
+  match e with
+  | ANum n => [ SPush n ]
+  | AId x => [ SLoad x ]
+  | <{ a1 + a2 }> => (s_compile a1) ++ (s_compile a2) ++ [ SPlus ]
+  | <{ a1 - a2 }> => (s_compile a1) ++ (s_compile a2) ++ [ SMinus ]
+  | <{ a1 * a2 }> => (s_compile a1) ++ (s_compile a2) ++ [ SMult ]
+  end.
 
 (** After you've defined [s_compile], prove the following to test
     that it works. *)
@@ -1952,7 +1977,7 @@ Fixpoint s_compile (e : aexp) : list sinstr
 Example s_compile1 :
   s_compile <{ X - (2 * Y) }>
   = [SLoad X; SPush 2; SLoad Y; SMult; SMinus].
-(* FILL IN HERE *) Admitted.
+Proof. reflexivity. Qed.
 (** [] *)
 
 (** **** Exercise: 3 stars, standard (execute_app) *)
@@ -1965,7 +1990,17 @@ Example s_compile1 :
 Theorem execute_app : forall st p1 p2 stack,
   s_execute st stack (p1 ++ p2) = s_execute st (s_execute st stack p1) p2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros st p1.
+  induction p1 as [| i p1' IHp1].
+  + reflexivity.
+  + intros p2 stack.
+    destruct i.
+    - simpl. apply IHp1.
+    - simpl. apply IHp1.
+    - destruct stack as [|x [|y xs]]; simpl; apply IHp1.
+    - destruct stack as [|x [|y xs]]; simpl; apply IHp1.
+    - destruct stack as [|x [|y xs]]; simpl; apply IHp1.
+Qed.
 
 (** [] *)
 
