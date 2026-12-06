@@ -1751,16 +1751,20 @@ Definition manual_grade_for_XtimesYinZ_spec : option (nat*string) := None.
 Theorem loop_never_stops : forall st st',
   ~(st =[ loop ]=> st').
 Proof.
-  intros st st' contra. unfold loop in contra.
-  remember <{ while true do skip end }> as loopdef
-           eqn:Heqloopdef.
-
   (** Proceed by induction on the assumed derivation showing that
       [loopdef] terminates.  Most of the cases are immediately
       contradictory and so can be solved in one step with
       [discriminate]. *)
-
-  (* FILL IN HERE *) Admitted.
+  intros st st' contra. unfold loop in contra.
+  remember <{ while true do skip end }> as loopdef
+           eqn:Heqloopdef.
+  induction contra; try discriminate Heqloopdef.
+  (* while cases *)
+  + inversion Heqloopdef; subst.
+    discriminate H.
+  + apply IHcontra2.
+    assumption.
+Qed.
 (** [] *)
 
 (** **** Exercise: 3 stars, standard (no_whiles_eqv)
@@ -1787,13 +1791,38 @@ Fixpoint no_whiles (c : com) : bool :=
     while loops.  Then prove its equivalence with [no_whiles]. *)
 
 Inductive no_whilesR: com -> Prop :=
- (* FILL IN HERE *)
+  | NoWhileSkip : no_whilesR <{ skip }>
+  | NoWhileAssign x a : no_whilesR (<{ x := a }>)
+  | NoWhileSeq (c1 c2 : com) (h1 : no_whilesR c1) (h2 : no_whilesR c2) :
+      no_whilesR (<{ c1 ; c2 }>)
+  | NoWhileIf (b : bexp) (c1 c2 : com) (h1 : no_whilesR c1) (h2 : no_whilesR c2) :
+      no_whilesR (<{ if b then c1 else c2 end }>)
 .
 
 Theorem no_whiles_eqv:
   forall c, no_whiles c = true <-> no_whilesR c.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  induction c as [ | x a | c1 IHc1 c2 IHc2 | b c1 IHc1 c2 IHc2 | ].
+  + split; (intro h ; (constructor || reflexivity)).
+  + split; (intro h ; (constructor || reflexivity)).
+  + simpl. split.
+    - intro h. rewrite andb_true_iff in h. destruct h as [h1 h2].
+      rewrite IHc1 in h1.
+      rewrite IHc2 in h2.
+      constructor; assumption.
+    - intro h. inversion h; subst.
+      rewrite andb_true_iff. split; rewrite ?IHc1, ?IHc2; assumption.
+  + simpl. split.
+    - intro h. rewrite andb_true_iff in h. destruct h as [h1 h2].
+      rewrite IHc1 in h1.
+      rewrite IHc2 in h2.
+      constructor; assumption.
+    - intro h. inversion h; subst.
+      rewrite andb_true_iff. split; rewrite ?IHc1, ?IHc2; assumption.
+  + split.
+    - intro h. discriminate h.
+    - intro h. inversion h.
+Qed.
 (** [] *)
 
 (** **** Exercise: 4 stars, standard (no_whiles_terminating)
