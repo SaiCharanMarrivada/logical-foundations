@@ -1986,7 +1986,6 @@ Proof. reflexivity. Qed.
     stack program [p1 ++ p2] is the same as executing [p1], taking
     the resulting stack, and executing [p2] from that stack. Prove
     that fact. *)
-
 Theorem execute_app : forall st p1 p2 stack,
   s_execute st stack (p1 ++ p2) = s_execute st (s_execute st stack p1) p2.
 Proof.
@@ -2014,14 +2013,23 @@ Qed.
 Lemma s_compile_correct_aux : forall st e stack,
   s_execute st stack (s_compile e) = aeval st e :: stack.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros st e.
+  induction e.
+  - intros stack. reflexivity.
+  - intros stack. reflexivity.
+  - intros stack. simpl. rewrite !execute_app. rewrite IHe2, IHe1. reflexivity.
+  - intros stack. simpl. rewrite !execute_app. rewrite IHe2, IHe1. reflexivity.
+  - intros stack. simpl. rewrite !execute_app. rewrite IHe2, IHe1. reflexivity.
+Qed.
 
 (** The main theorem should be a very easy corollary of that lemma. *)
 
 Theorem s_compile_correct : forall (st : state) (e : aexp),
   s_execute st [] (s_compile e) = [ aeval st e ].
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros st e.
+  apply s_compile_correct_aux.
+Qed.
 
 (** [] *)
 
@@ -2045,6 +2053,24 @@ Proof.
 (* FILL IN HERE
 
     [] *)
+
+Fixpoint beval' (st : state) (b : bexp) : bool :=
+  match b with
+  | <{ true }> => true
+  | <{ false }> => false
+  | <{ a1 = a2 }> => aeval st a1 =? aeval st a2
+  | <{ a1 <> a2 }> => negb (aeval st a1 =? aeval st a2)
+  | <{ a1 <= a2 }> => aeval st a1 <=? aeval st a2
+  | <{ a1 > a2 }> => negb (aeval st a1 <=? aeval st a2)
+  | <{ ~ b1 }> => negb (beval' st b1)
+  | <{ b1 && b2 }> => if beval' st b1 then beval' st b2 else false
+  end.
+
+Theorem beval_equiv_beval' (st : state) (b : bexp) :
+  beval st b = beval' st b.
+Proof.
+  induction b; try reflexivity.
+Qed.
 
 Module BreakImp.
 (** **** Exercise: 4 stars, standard, optional (break_imp)
@@ -2168,8 +2194,38 @@ Reserved Notation
 Inductive ceval : com -> state -> result -> state -> Prop :=
   | E_Skip : forall st,
       st =[ CSkip ]=> st / SContinue
-  (* FILL IN HERE *)
-
+  | E_Break : forall st,
+      st =[ break ]=> st / SBreak
+  | E_Asgn : forall st x a n,
+      aeval st a = n ->
+      st =[ x := a ]=> (x !-> n ; st) / SContinue
+  | E_SeqBreak : forall st c1 c2 st',
+      st =[ c1 ]=> st' / SBreak ->
+      st =[ c1; c2 ]=> st' / SBreak
+  | E_SeqContinue : forall st c1 c2 st' st'' s,
+      st =[ c1 ]=> st' / SContinue ->
+      st' =[ c2 ]=> st'' / s ->
+      st =[ c1 ; c2 ]=> st'' / s
+  | E_IfTrue : forall st st' b c1 c2 s,
+      beval st b = true ->
+      st =[ c1 ]=> st' / s ->
+      st =[ if b then c1 else c2 end ]=> st' / s
+  | E_IfFalse : forall st st' b c1 c2 s,
+      beval st b = false ->
+      st =[ c2 ]=> st' / s ->
+      st =[ if b then c1 else c2 end ]=> st' / s
+  | E_WhileFalse : forall c st b,
+      beval st b = false ->
+      st =[ while b do c end ]=> st / SContinue
+  | E_WhileTrueBreak : forall c st st' b,
+      beval st b = true ->
+      st =[ c ]=> st' / SBreak ->
+      st =[ while b do c end ]=> st' / SContinue
+  | E_WhileTrueContinue : forall c st st' st'' b,
+      beval st b = true ->
+      st =[ c ]=> st' / SContinue ->
+      st' =[ while b do c end ]=> st'' / SContinue ->
+      st =[while b do c end]=> st'' / SContinue
   where "st '=[' c ']=>' st' '/' s" := (ceval c st s st').
 
 (** Now prove the following properties of your definition of [ceval]: *)
@@ -2178,33 +2234,45 @@ Theorem break_ignore : forall c st st' s,
      st =[ break; c ]=> st' / s ->
      st = st'.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros c st st' s h.
+  inversion h as [ | | | st0 c1 c2 st1 h_break | st0 c1 c2 st1 st2 s0 h_c1 h_c2 | | | | | ]; subst.
+  + inversion h_break; subst. reflexivity.
+  + inversion h_c1.
+Qed.
 
 Theorem while_continue : forall b c st st' s,
   st =[ while b do c end ]=> st' / s ->
   s = SContinue.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros b c st st' s h.
+  inversion h; subst; reflexivity.
+Qed.
 
 Theorem while_stops_on_break : forall b c st st',
   beval st b = true ->
   st =[ c ]=> st' / SBreak ->
   st =[ while b do c end ]=> st' / SContinue.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros b c st st' h1 h2.
+  apply E_WhileTrueBreak; assumption.
+Qed.
 
 Theorem seq_continue : forall c1 c2 st st' st'',
   st =[ c1 ]=> st' / SContinue ->
   st' =[ c2 ]=> st'' / SContinue ->
   st =[ c1 ; c2 ]=> st'' / SContinue.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros c1 c2 st st' st''.
+  apply E_SeqContinue.
+Qed.
 
 Theorem seq_stops_on_break : forall c1 c2 st st',
   st =[ c1 ]=> st' / SBreak ->
   st =[ c1 ; c2 ]=> st' / SBreak.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros c1 c2 st st'.
+  apply E_SeqBreak.
+Qed.
 (** [] *)
 
 (** **** Exercise: 3 stars, advanced, optional (while_break_true) *)
@@ -2213,7 +2281,17 @@ Theorem while_break_true : forall b c st st',
   beval st' b = true ->
   exists st'', st'' =[ c ]=> st' / SBreak.
 Proof.
-(* FILL IN HERE *) Admitted.
+  intros b c st st' h1 h2.
+  remember (<{ while b do c end }>) as loop eqn:hloop.
+  induction h1 as [ | | | | | | |
+    c0 st0 b0 h_false
+    | c0 st0 st1 b0 h_true h_body ih_body
+    | c0 st0 st1 st2 b0 h_true h_body ih_body h_loop ih_loop ];
+    try discriminate hloop.
+  + inversion hloop; subst. rewrite h2 in h_false. discriminate h_false.
+  + inversion hloop; subst. exists st0. assumption.
+  + inversion hloop; subst. apply ih_loop; assumption.
+Qed.
 (** [] *)
 
 (** **** Exercise: 4 stars, advanced, optional (ceval_deterministic) *)
