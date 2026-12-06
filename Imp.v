@@ -1831,7 +1831,26 @@ Qed.
     State and prove a theorem [no_whiles_terminating] that says this.
 
     Use either [no_whiles] or [no_whilesR], as you prefer. *)
-
+Theorem no_whiles_terminating (c : com) (st : state) :
+  no_whilesR c -> exists st', st =[ c ]=> st'.
+Proof.
+  intros h.
+  generalize dependent st.
+  induction h as [ | x a | c1 c2 h1 IHh1 h2 IHh2 | b c1 c2 h1 IHh1 h2 IHh2 ];
+    intros st.
+  + exists st. constructor.
+  + exists (x !-> aeval st a ; st). constructor. reflexivity.
+  + specialize (IHh1 st).
+    destruct IHh1 as [st1 hst1].
+    specialize (IHh2 st1).
+    destruct IHh2 as [st2 hst2].
+    exists st2. apply E_Seq with (st' := st1); assumption.
+  + destruct (beval st b) eqn:cond.
+    - specialize (IHh1 st). destruct IHh1 as [st1 hst1].
+      exists st1. apply E_IfTrue; assumption.
+    - specialize (IHh2 st). destruct IHh2 as [st2 hst2].
+      exists st2. apply E_IfFalse; assumption.
+Qed.
 (* FILL IN HERE *)
 
 (* Do not modify the following line: *)
