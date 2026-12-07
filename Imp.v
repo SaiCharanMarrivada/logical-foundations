@@ -1257,7 +1257,8 @@ Inductive com : Type :=
   | CAsgn (x : string) (a : aexp)
   | CSeq (c1 c2 : com)
   | CIf (b : bexp) (c1 c2 : com)
-  | CWhile (b : bexp) (c : com).
+  | CWhile (b : bexp) (c : com)
+  | CFor (c1 : com) (b : bexp) (body c2 : com).
 
 (** As we did for expressions, we can use a few [Notation]
     declarations to make reading and writing Imp programs more
@@ -1454,6 +1455,7 @@ Fixpoint ceval_fun_no_while (st : state) (c : com) : state :=
           else ceval_fun_no_while st c2
     | <{ while b do c end }> =>
         st  (* bogus *)
+    | CFor c1 b body c2 => st
   end.
 
 (** In a more conventional functional programming language like OCaml or
@@ -1584,7 +1586,10 @@ Inductive ceval : com -> state -> state -> Prop :=
       st  =[ c ]=> st' ->
       st' =[ while b do c end ]=> st'' ->
       st  =[ while b do c end ]=> st''
-
+  | E_For : forall b st st' st'' body c1 c2,
+      st =[ c1 ]=> st' ->
+      st' =[ while b do <{ body; c2 }> end ]=> st'' ->
+      st =[ CFor c1 b body c2 ]=> st''
   where "st0 =[ c ]=> st1" := (ceval c st0 st1).
 
 (** The cost of defining evaluation as a relation instead of a
@@ -1711,7 +1716,10 @@ Proof.
     rewrite H in H4. discriminate.
   - (* E_WhileTrue, b evaluates to true *)
     rewrite (IHE1_1 st'0 H3) in *.
-    apply IHE1_2. assumption.  Qed.
+    apply IHE1_2. assumption.
+  - apply IHE1_2. rewrite (IHE1_1 st'0 H5) in *.
+    assumption.
+Qed.
 
 (* ################################################################# *)
 (** * Reasoning About Imp Programs *)
@@ -1783,6 +1791,7 @@ Fixpoint no_whiles (c : com) : bool :=
       andb (no_whiles ct) (no_whiles cf)
   | <{ while _ do _ end }>  =>
       false
+  | CFor _ _ _ _ => false
   end.
 
 (** This predicate yields [true] just on programs that have no while
@@ -1802,7 +1811,7 @@ Inductive no_whilesR: com -> Prop :=
 Theorem no_whiles_eqv:
   forall c, no_whiles c = true <-> no_whilesR c.
 Proof.
-  induction c as [ | x a | c1 IHc1 c2 IHc2 | b c1 IHc1 c2 IHc2 | ].
+  induction c as [ | x a | c1 IHc1 c2 IHc2 | b c1 IHc1 c2 IHc2 | | ].
   + split; (intro h ; (constructor || reflexivity)).
   + split; (intro h ; (constructor || reflexivity)).
   + simpl. split.
@@ -1819,6 +1828,9 @@ Proof.
       constructor; assumption.
     - intro h. inversion h; subst.
       rewrite andb_true_iff. split; rewrite ?IHc1, ?IHc2; assumption.
+  + split.
+    - intro h. discriminate h.
+    - intro h. inversion h.
   + split.
     - intro h. discriminate h.
     - intro h. inversion h.
@@ -2300,7 +2312,58 @@ Theorem ceval_deterministic: forall (c:com) st st1 st2 s1 s2,
      st =[ c ]=> st2 / s2 ->
      st1 = st2 /\ s1 = s2.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros c st st1 st2 s1 s2 h1 h2.
+  generalize dependent st2.
+  generalize dependent s2.
+  induction h1 as [
+    st0
+    | st0
+    | st0 x a n h_eq
+    | st0 c1 c2 st' h_c1 ih_c1
+    | st0 c1 c2 st' st'' s h_c1 ih_c1 h_c2 ih_c2
+    | st0 st' b c1 c2 s h_b h_c ih_c
+    | st0 st' b c1 c2 s h_b h_c ih_c
+    | c0 st0 b h_b
+    | c0 st0 st' b h_b h_c ih_c
+    | c0 st0 st' st'' b h_b h_c ih_c h_loop ih_loop ];
+    intros s2 st2 h2.
+  - inversion h2. split; reflexivity.
+  - inversion h2; subst. split; reflexivity.
+  - inversion h2; subst. split; reflexivity.
+  - inversion h2 as [ | | | ? ? ? ? h_c1' | ? ? ? st_m' ? ? h_c1' h_c2' | | | | | ]; subst.
+    + apply ih_c1. assumption.
+    + specialize (ih_c1 SContinue st_m' h_c1').
+      destruct ih_c1 as [_ h].
+      discriminate h.
+  - inversion h2 as [ | | | ? ? ? ? h_c1' | ? ? ? st_m' ? ? h_c1' h_c2' | | | | | ]; subst.
+    + apply ih_c1 in h_c1'. destruct h_c1' as [_ h].
+      discriminate h.
+    + apply ih_c1 in h_c1'.
+      destruct h_c1' as [h _].
+      rewrite <- h in h_c2'.
+      apply ih_c2 in h_c2'.
+      assumption.
+  - inversion h2 as [ | | | | | ? ? ? ? ? ? h_b' h_c' | ? ? ? ? ? ? h_b' h_c' | | | ]; subst.
+    + apply ih_c. assumption.
+    + rewrite h_b in h_b'. discriminate h_b'.
+  - inversion h2 as [ | | | | | ? ? ? ? ? ? h_b' h_c' | ? ? ? ? ? ? h_b' h_c' | | | ]; subst.
+    + rewrite h_b in h_b'. discriminate h_b'.
+    + apply ih_c. assumption.
+  - inversion h2 as [ | | | | | | | ? ? ? h_b' | ? ? ? ? h_b' h_c' | ? ? ? ? ? h_b' h_c' h_loop' ]; subst.
+    + split; reflexivity.
+    + rewrite h_b in h_b'. discriminate h_b'.
+    + rewrite h_b in h_b'. discriminate h_b'.
+  - inversion h2 as [ | | | | | | | ? ? ? h_b' | ? ? ? ? h_b' h_c' | ? ? ? ? ? h_b' h_c' h_loop' ]; subst.
+    + rewrite h_b in h_b'. discriminate h_b'.
+    + apply ih_c in h_c'. destruct h_c' as [h _].
+      split; (reflexivity || assumption).
+    + apply ih_c in h_c'. destruct h_c' as [_ h]. discriminate h.
+  - inversion h2 as [ | | | | | | | ? ? ? h_b' | ? ? ? ? h_b' h_c' | ? ? ? ? ? h_b' h_c' h_loop' ]; subst.
+    + rewrite h_b' in h_b. discriminate h_b.
+    + apply ih_c in h_c'. destruct h_c' as [_ h]. discriminate h.
+    + apply ih_c in h_c'. destruct h_c' as [h _]. rewrite <- h in h_loop'.
+      apply ih_loop in h_loop'. assumption.
+Qed.
 
 (** [] *)
 End BreakImp.
