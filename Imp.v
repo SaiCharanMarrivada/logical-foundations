@@ -1257,8 +1257,8 @@ Inductive com : Type :=
   | CAsgn (x : string) (a : aexp)
   | CSeq (c1 c2 : com)
   | CIf (b : bexp) (c1 c2 : com)
-  | CWhile (b : bexp) (c : com)
-  | CFor (c1 : com) (b : bexp) (body c2 : com).
+  | CWhile (b : bexp) (c : com).
+  (* | CFor (c1 : com) (b : bexp) (body c2 : com). *)
 
 (** As we did for expressions, we can use a few [Notation]
     declarations to make reading and writing Imp programs more
@@ -1455,7 +1455,7 @@ Fixpoint ceval_fun_no_while (st : state) (c : com) : state :=
           else ceval_fun_no_while st c2
     | <{ while b do c end }> =>
         st  (* bogus *)
-    | CFor c1 b body c2 => st
+    (* | CFor c1 b body c2 => st *)
   end.
 
 (** In a more conventional functional programming language like OCaml or
@@ -1586,10 +1586,10 @@ Inductive ceval : com -> state -> state -> Prop :=
       st  =[ c ]=> st' ->
       st' =[ while b do c end ]=> st'' ->
       st  =[ while b do c end ]=> st''
-  | E_For : forall b st st' st'' body c1 c2,
-      st =[ c1 ]=> st' ->
-      st' =[ while b do <{ body; c2 }> end ]=> st'' ->
-      st =[ CFor c1 b body c2 ]=> st''
+  (* | E_For : forall b st st' st'' body c1 c2, *)
+  (*     st =[ c1 ]=> st' -> *)
+  (*     st' =[ while b do <{ body; c2 }> end ]=> st'' -> *)
+  (*     st =[ CFor c1 b body c2 ]=> st'' *)
   where "st0 =[ c ]=> st1" := (ceval c st0 st1).
 
 (** The cost of defining evaluation as a relation instead of a
@@ -1717,8 +1717,8 @@ Proof.
   - (* E_WhileTrue, b evaluates to true *)
     rewrite (IHE1_1 st'0 H3) in *.
     apply IHE1_2. assumption.
-  - apply IHE1_2. rewrite (IHE1_1 st'0 H5) in *.
-    assumption.
+  (* - apply IHE1_2. rewrite (IHE1_1 st'0 H5) in *. *)
+  (*   assumption. *)
 Qed.
 
 (* ################################################################# *)
@@ -1791,7 +1791,7 @@ Fixpoint no_whiles (c : com) : bool :=
       andb (no_whiles ct) (no_whiles cf)
   | <{ while _ do _ end }>  =>
       false
-  | CFor _ _ _ _ => false
+  (* | CFor _ _ _ _ => false *)
   end.
 
 (** This predicate yields [true] just on programs that have no while
@@ -1811,7 +1811,7 @@ Inductive no_whilesR: com -> Prop :=
 Theorem no_whiles_eqv:
   forall c, no_whiles c = true <-> no_whilesR c.
 Proof.
-  induction c as [ | x a | c1 IHc1 c2 IHc2 | b c1 IHc1 c2 IHc2 | | ].
+  induction c as [ | x a | c1 IHc1 c2 IHc2 | b c1 IHc1 c2 IHc2 | ].
   + split; (intro h ; (constructor || reflexivity)).
   + split; (intro h ; (constructor || reflexivity)).
   + simpl. split.
@@ -1831,9 +1831,9 @@ Proof.
   + split.
     - intro h. discriminate h.
     - intro h. inversion h.
-  + split.
-    - intro h. discriminate h.
-    - intro h. inversion h.
+  (* + split. *)
+  (*   - intro h. discriminate h. *)
+  (*   - intro h. inversion h. *)
 Qed.
 (** [] *)
 

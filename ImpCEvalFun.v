@@ -209,16 +209,18 @@ Proof. reflexivity. Qed.
    [X] (inclusive -- i.e., [1 + 2 + ... + X]) in the variable [Y].  Make
    sure your solution satisfies the test that follows. *)
 
-Definition pup_to_n : com
-  (* REPLACE THIS LINE WITH ":= _your_definition_ ." *). Admitted.
+Definition pup_to_n : com :=
+  <{ while (X <>  0) do
+      Y := Y + X;
+      X := X - 1
+      end
+  }>.
 
 Example pup_to_n_1 :
   test_ceval (X !-> 5) pup_to_n
   = Some (0, 15, 0).
-(* FILL IN HERE *) Admitted.
-(*
 Proof. reflexivity. Qed.
-*)
+
 (** [] *)
 
 (** **** Exercise: 2 stars, standard, optional (peven)
@@ -230,6 +232,14 @@ Proof. reflexivity. Qed.
 (* FILL IN HERE
 
     [] *)
+Definition peven : com :=
+  <{ while (X > 1) do X := X - 2 end; Z := X }>.
+
+Example is_even5 : test_ceval (X !-> 5) peven = Some (1, 0, 1).
+Proof. reflexivity. Qed.
+
+Example is_even6 : test_ceval (X !-> 6) peven = Some (0, 0, 0).
+Proof. reflexivity. Qed.
 
 (* ################################################################# *)
 (** * Relational vs. Step-Indexed Evaluation *)
@@ -362,7 +372,41 @@ Theorem ceval__ceval_step: forall c st st',
 Proof.
   intros c st st' Hce.
   induction Hce.
-  (* FILL IN HERE *) Admitted.
+  + exists 1. reflexivity.
+  + exists 1. simpl. rewrite H. reflexivity.
+  + destruct IHHce1 as [i h1].
+    destruct IHHce2 as [i' h2].
+    exists (1 + i + i').
+    apply ceval_step_more with (i2 := i + i') in h1.
+    - simpl.
+      rewrite h1.
+      apply ceval_step_more with (i1 := i').
+      * rewrite add_comm. apply le_add_r.
+      * assumption.
+    - apply le_add_r.
+  + destruct IHHce as [i h].
+    exists (1 + i).
+    simpl.
+    rewrite H.
+    assumption.
+  + destruct IHHce as [i h].
+    exists (1 + i).
+    simpl.
+    rewrite H.
+    assumption.
+  + exists 1. simpl. rewrite H. reflexivity.
+  + destruct IHHce1 as [i h1].
+    destruct IHHce2 as [i' h2].
+    exists (1 + i + i').
+    simpl.
+    rewrite H.
+    apply ceval_step_more with (i2 := i + i') in h1.
+    - rewrite h1. 
+      apply ceval_step_more with (i2 := i + i') in h2.
+      * assumption.
+      * rewrite add_comm. apply le_add_r.
+    - apply le_add_r.
+Qed.
 (** [] *)
 
 Theorem ceval_and_ceval_step_coincide: forall c st st',
