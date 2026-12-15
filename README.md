@@ -21,8 +21,8 @@ in Rocq 9.2. The book's own description of these files is in [`README`](README).
 - [x] 11. CurryHoward: A Formal Development of the Curry-Howard Correspondence
 - [x] 12. Rel: Properties of Relations
 - [x] 13. Imp: Simple Imperative Programs
-- [ ] 14. ImpParser: Lexing and Parsing in Rocq
-- [ ] 15. ImpCEvalFun: An Evaluation Function for Imp
+- [x] 14. ImpParser: Lexing and Parsing in Rocq
+- [x] 15. ImpCEvalFun: An Evaluation Function for Imp
 - [ ] 16. Extraction: Extracting OCaml from Rocq
 - [ ] 17. Auto: More Automation
 - [ ] 18. AltAuto: A Streamlined Treatment of Automation
