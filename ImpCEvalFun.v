@@ -429,14 +429,15 @@ Theorem ceval_deterministic' : forall c st st1 st2,
      st =[ c ]=> st2 ->
      st1 = st2.
 Proof.
-  intros c st st1 st2 He1 He2.
-  apply ceval__ceval_step in He1.
-  apply ceval__ceval_step in He2.
-  inversion He1 as [i1 E1].
-  inversion He2 as [i2 E2].
-  apply ceval_step_more with (i2 := i1 + i2) in E1.
-  apply ceval_step_more with (i2 := i1 + i2) in E2.
-  rewrite E1 in E2. inversion E2. reflexivity.
-  lia. lia.  Qed.
+  intros c st st1 st2 h1 h2.
+  apply ceval__ceval_step in h1, h2.
+  destruct h1 as [i1 h1].
+  destruct h2 as [i2 h2].
+  apply ceval_step_more with (i2 := i1 + i2) in h1, h2.
+  rewrite h1 in h2.
+  + injection h2. intro h. assumption.
+  + rewrite add_comm. apply le_add_r.
+  + apply le_add_r.
+Qed.
 
 (* 2026-08-24 09:55 *)

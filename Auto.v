@@ -133,7 +133,9 @@ Example auto_algorithm : forall (P Q R: Prop),
   ((P -> P) -> R) -> (* HPPR : requires [P -> P] -- proved by [intro]
                                                     and [assumption] *)
   R.
-Proof. intros P Q R HQR HPPR. debug auto. Qed.
+Proof.
+  (* exact (fun P Q R h1 h2 => (h2 (fun x => x))). *)
+  intros P Q R HQR HPPR. debug auto. Qed.
 
 (** Proof search could, in principle, take an arbitrarily long time,
     so there is a limit to how deep [auto] will search (by default 5). *)
@@ -265,6 +267,7 @@ Definition is_fortytwo x := (x = 42).
 Example auto_example_7: forall x,
   (x <= 42 /\ 42 <= x) -> is_fortytwo x.
 Proof.
+  (* unfold is_fortytwo. *)
   auto.  (* does nothing *)
 Abort.
 
@@ -325,7 +328,7 @@ Proof with auto.
   intros c st st1 st2 E1 E2.
   generalize dependent st2.
   induction E1; intros st2 E2;
-    inversion E2; subst...
+    inversion E2; subst; auto.
   - (* E_Seq *)
     rewrite (IHE1_1 st'0 H1) in *...
   - (* E_IfTrue *)
@@ -357,7 +360,9 @@ Import IndProp. Import Pumping.
 Lemma pumping_constant_ge_1 :
   forall T (re : reg_exp T),
     pumping_constant re >= 1.
-(* FILL IN HERE *) Admitted.
+Proof.
+  induction re; simpl; lia.
+Qed.
 (* Do not modify the following line: *)
 Definition manual_grade_for_pumping_constant_ge_1_redux : option (nat*string) := None.
 (** [] *)
@@ -406,19 +411,11 @@ Proof.
     as [| x'
        | s1 re1 s2 re2 Hmatch1 IH1 Hmatch2 IH2
        | s1 re1 re2 Hmatch IH | s2 re1 re2 Hmatch IH
-       | re | s1 s2 re Hmatch1 IH1 Hmatch2 IH2].
-  - (* MEmpty *) simpl. apply MEmpty.
-  - (* MChar *) simpl. apply MChar.
+       | re | s1 s2 re Hmatch1 IH1 Hmatch2 IH2]; try constructor.
   - (* MApp *) simpl.
     destruct re1.
     + inversion IH1.
-    + inversion IH1. simpl. destruct re2.
-      * apply IH2.
-      * apply IH2.
-      * apply IH2.
-      * apply IH2.
-      * apply IH2.
-      * apply IH2.
+    + inversion IH1; simpl; destruct re2; apply IH2.
     + destruct re2.
       * inversion IH2.
       * inversion IH2. rewrite app_nil_r. apply IH1.
@@ -598,11 +595,30 @@ Qed.
     proceeding outwards. Frequently double-check that the entire proof
     still compiles. If it doesn't, undo the most recent changes you
     made until you get back to a compiling proof. *)
-
 Lemma re_opt_match'' : forall T (re: reg_exp T) s,
   s =~ re -> s =~ re_opt re.
 Proof.
-(* FILL IN HERE *) Admitted.
+  intros T re s h.
+  induction h; try constructor.
+  + simpl.
+    destruct re1.
+    * inversion h1.
+    * inversion h1; destruct re2; assumption.
+    * destruct re2; try (auto using exp_match); inversion h2.
+      - rewrite app_nil_r. assumption.
+    * destruct re2; try (auto using exp_match); inversion h2. 
+      - rewrite app_nil_r. assumption.
+    * destruct re2; try (auto using exp_match); inversion h2. 
+      - rewrite app_nil_r. assumption.
+    * destruct re2; try (auto using exp_match); inversion h2. 
+      - rewrite app_nil_r. assumption.
+  + simpl.
+    destruct re1; (destruct re2; auto using exp_match || inversion h).
+  + simpl.
+    destruct re1; (destruct re2; auto using exp_match || inversion h).
+  + destruct re; econstructor.
+  + destruct re; (apply MStarApp || inversion h1); assumption.
+Qed.
 (* Do not modify the following line: *)
 Definition manual_grade_for_re_opt_match'' : option (nat*string) := None.
 (** [] *)
@@ -624,7 +640,40 @@ Lemma pumping : forall T (re : reg_exp T) s,
         length s1 + length s2 <= pumping_constant re /\
         forall m, s1 ++ napp m s2 ++ s3 =~ re.
 Proof.
-  (* FILL IN HERE *) Admitted.
+  intros T re s Hmatch.
+  induction Hmatch
+    as [ | x | s1 re1 s2 re2 Hmatch1 IH1 Hmatch2 IH2
+       | s1 re1 re2 Hmatch IH | s2 re1 re2 Hmatch IH
+       | re | s1 s2 re Hmatch1 IH1 Hmatch2 IH2 ].
+  - intro h. inversion h.
+  - simpl. lia.
+  - admit.
+  - simpl. intro h. apply plus_le in h. destruct h as [h _].
+    specialize (IH h).
+    destruct IH as [s2 [s3 [s4 [h1 [h2 [h3 h4]]]]]].
+    exists s2, s3, s4. repeat split; auto using MUnionL; lia.
+  - simpl. intro h. apply plus_le in h. destruct h as [_ h].
+    specialize (IH h).
+    destruct IH as [s1 [s3 [s4 [h1 [h2 [h3 h4]]]]]].
+    exists s1, s3, s4. repeat split; auto using MUnionR; lia.
+  - simpl. intro h. pose proof (pumping_constant_ge_1 _ re). lia. 
+  - simpl. rewrite app_length. intro h. simpl in IH2.
+    assert (h1: forall n m, (n = 0) \/ (n <> 0 /\ m < n) \/ n <= m) by lia.
+    specialize (h1 (length s1) (pumping_constant re)).
+    destruct h1 as [h1 | [h1 | h1]].
+    + admit.
+    + destruct h1 as [h1 h4].
+      assert (h3: length s1 <> 0 -> s1 <> []).
+      { intros h2 h3. rewrite h3 in h2. apply h2. reflexivity. }
+      exists [], s1, s2.
+    + specialize (IH1 h1).
+      destruct IH1 as [s3 [s4 [s5 [h2 [h3 [h4 h5]]]]]].
+      exists s3, s4, (s5 ++ s2). repeat split; auto; try lia.
+      * rewrite h2. rewrite <- (app_assoc _ s3 _ s2), (app_assoc _ s4 _ s2). reflexivity.
+      * intro m. specialize (h5 m). Set Printing Parentheses.
+        rewrite app_assoc. rewrite app_assoc.
+        apply MStarApp; rewrite <- ?app_assoc; try assumption. 
+Qed.
 (* Do not modify the following line: *)
 Definition manual_grade_for_pumping_redux_strong : option (nat*string) := None.
 (** [] *)
