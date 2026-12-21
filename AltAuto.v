@@ -1263,7 +1263,47 @@ Lemma weak_pumping : forall T (re : reg_exp T) s,
         forall m, s1 ++ napp m s2 ++ s3 =~ re.
 
 Proof.
-(* FILL IN HERE *) Admitted.
+  intros T re s h.
+  induction h. 
+  + intro h. inversion h.
+  + intro h. simpl in h. lia.
+  + simpl. rewrite app_length. intro h. apply plus_le_cases in h.
+    destruct h as [h | h].
+    - destruct (IHh1 h) as [s3 [s4 [s5 [h3 [h4 h5]]]]].
+      exists s3, s4, (s5 ++ s2). repeat split; auto.
+      * rewrite h3, app_assoc, app_assoc, <- app_assoc. reflexivity.
+      * intro m. specialize (h5 m). rewrite app_assoc in h5.
+        rewrite app_assoc, app_assoc. apply MApp; assumption.
+    - destruct (IHh2 h) as [s3 [s4 [s5 [h3 [h4 h5]]]]].
+      exists (s1 ++ s3), s4, s5. repeat split; auto.
+      * rewrite h3, app_assoc. reflexivity.
+      * intro m. specialize (h5 m). rewrite <- app_assoc. apply MApp; assumption.
+  + simpl. intro h1. apply plus_le in h1. destruct h1 as [h1 _].
+    destruct (IHh h1) as [s2 [s3 [s4 [h2 [h3 h4]]]]].
+    exists s2, s3, s4; auto using MUnionL.
+  + simpl. intro h1. apply plus_le in h1. destruct h1 as [_ h1].
+    destruct (IHh h1) as [s1 [s3 [s4 [h2 [h3 h4]]]]].
+    exists s1, s3, s4; auto using MUnionR.
+  + simpl. intro h. pose proof (pumping_constant_ge_1 _ re). lia. 
+  + simpl. rewrite app_length. intro h.
+    assert (h3: forall n m, n = 0 \/ (n <> 0 /\ m > n) \/ m <= n) by lia.
+    specialize (h3 (length s1) (pumping_constant re)).
+    destruct h3 as [h3 | [h3 | h3]].
+    - rewrite h3 in h. specialize (IHh2 h).
+      destruct IHh2 as [s3 [s4 [s5 [h4 [h5 h6]]]]].
+      exists (s1 ++ s3), s4, s5. repeat split; auto using MStarApp.
+      * rewrite h4, app_assoc. reflexivity.
+      * intro m. specialize (h6 m). rewrite <- app_assoc. auto using MStarApp.
+    - exists [], s1, s2. repeat split; auto. destruct h3 as [h3 _].
+      * intro h4. rewrite h4 in h3. apply h3. reflexivity.
+      * intro m. simpl. apply napp_star; assumption.
+    - destruct (IHh1 h3) as [s3 [s4 [s5 [h4 [h5 h6]]]]].
+      exists s3, s4, (s5 ++ s2). repeat split; auto.
+      * rewrite h4, <- (app_assoc _ s3 _ s2), (app_assoc _ s4 s5 s2). reflexivity.
+      * intro m. specialize (h6 m). rewrite app_assoc, app_assoc.
+        rewrite app_assoc in h6.
+        auto using MStarApp.
+Qed.
 (* Do not modify the following line: *)
 Definition manual_grade_for_pumping_redux : option (nat*string) := None.
 (** [] *)
