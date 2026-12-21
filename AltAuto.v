@@ -664,7 +664,20 @@ Qed.
 Lemma re_opt_match' : forall T (re: reg_exp T) s,
   s =~ re -> s =~ re_opt re.
 Proof.
-(* FILL IN HERE *) Admitted.
+  intros T re s h.
+  induction h; try constructor.
+  + destruct re1.
+    * inversion h1.
+    * inversion h1; subst. simpl. destruct re2; try assumption; inversion h2.
+    * simpl. destruct re2; try (constructor; assumption); inversion h2; rewrite app_nil_r. auto.
+    * simpl. destruct re2; try (constructor; assumption); inversion h2; rewrite app_nil_r. auto.
+    * simpl. destruct re2; try (constructor; assumption); inversion h2; rewrite app_nil_r. auto.
+    * simpl. destruct re2; try (constructor; assumption); inversion h2; rewrite app_nil_r. auto.
+  + simpl; destruct re1; destruct re2; (auto using exp_match || inversion h).
+  + simpl; destruct re1; destruct re2; (auto using exp_match || inversion h).
+  + simpl. destruct re; constructor.
+  + destruct re; (apply MStarApp || inversion h1); assumption. 
+Qed.
 (* Do not modify the following line: *)
 Definition manual_grade_for_re_opt : option (nat*string) := None.
 
@@ -1000,20 +1013,20 @@ Qed.
 
 Theorem plus_id_exercise_from_basics : forall n m o : nat,
   n = m -> m = o -> n + m = m + o.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. lia. Qed.
 
 Theorem add_assoc_from_induction : forall n m p : nat,
     n + (m + p) = (n + m) + p.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. lia. Qed.
 
 Theorem S_injective_from_tactics : forall (n m : nat),
   S n = S m ->
   n = m.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. lia. Qed.
 
 Theorem or_distributes_over_and_from_logic : forall P Q R : Prop,
     P \/ (Q /\ R) <-> (P \/ Q) /\ (P \/ R).
-Proof. (* FILL IN HERE *) Admitted.
+Proof. intuition. Qed.
 
 (** [] *)
 
@@ -1215,7 +1228,20 @@ Qed.
 Lemma re_opt_match'' : forall T (re: reg_exp T) s,
   s =~ re -> s =~ re_opt re.
 Proof.
-(* FILL IN HERE *) Admitted.
+  intros T re s h.
+  induction h; try constructor.
+  + destruct re1.
+    * inversion h1.
+    * inversion h1; subst. simpl. destruct re2; try assumption; inversion h2.
+    * simpl. destruct re2; try (constructor; assumption); inversion h2; rewrite app_nil_r. auto.
+    * simpl. destruct re2; try (constructor; assumption); inversion h2; rewrite app_nil_r. auto.
+    * simpl. destruct re2; try (constructor; assumption); inversion h2; rewrite app_nil_r. auto.
+    * simpl. destruct re2; try (constructor; assumption); inversion h2; rewrite app_nil_r. auto.
+  + simpl; destruct re1; destruct re2; (auto using exp_match || inversion h).
+  + simpl; destruct re1; destruct re2; (auto using exp_match || inversion h).
+  + simpl. destruct re; constructor.
+  + destruct re; (apply MStarApp || inversion h1); assumption. 
+Qed.
 (* Do not modify the following line: *)
 Definition manual_grade_for_re_opt_match'' : option (nat*string) := None.
 (** [] *)
