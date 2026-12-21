@@ -202,10 +202,10 @@ Fixpoint nonzeros (lst : list nat) :=
 
 Lemma nonzeros_app : forall lst1 lst2 : list nat,
   nonzeros (lst1 ++ lst2) = (nonzeros lst1) ++ (nonzeros lst2).
-Proof. (* FILL IN HERE *) Admitted.
-
-(** [] *)
-
+Proof.
+  induction lst1 as [| x xs IH]; intro lst2; try reflexivity; destruct x; simpl;
+  rewrite ?IH; reflexivity.
+Qed.
 (** Using [try] and [;] together, we can improve the proof about
     regular expression optimization. *)
 
@@ -285,7 +285,9 @@ Qed.
 
 Theorem add_assoc' : forall n m p : nat,
     n + (m + p) = (n + m) + p.
-Proof. (* FILL IN HERE *) Admitted.
+Proof.
+  induction n as [| n' IHn]; intros m p; [ idtac | simpl; rewrite IHn ]; reflexivity.
+Qed.
 
 (** [] *)
 
@@ -313,7 +315,7 @@ Proof.
   - (* MUnionL *) apply MUnionL. apply IH.
   - (* MUnionR *) apply MUnionR. apply IH.
   - (* MStar0 *) apply MStar0.
-  - (* MStarApp *)  apply MStarApp; [apply IH1 | apply IH2].  (* <=== *)
+  - (* MStarApp *)  apply MStarApp; assumption.
 Qed.
 
 (** The local form can also be used with a [..] in the middle of the list of
@@ -382,15 +384,11 @@ Proof.
   induction H1
     as [|x'|s1 re1 s2' re2 Hmatch1 IH1 Hmatch2 IH2
         |s1 re1 re2 Hmatch IH|re1 s2' re2 Hmatch IH
-        |re''|s1 s2' re'' Hmatch1 IH1 Hmatch2 IH2];
-    [discriminate .. | intros H; apply H | idtac]. (* <=== *)
+        |re''|s1 s2' re'' Hmatch1 IH1 Hmatch2 IH2]; intros h; try discriminate; try assumption.
   (* MStarApp *)
-  intros H1. rewrite <- app_assoc.
-  apply MStarApp.
-  + apply Hmatch1.
-  + apply IH2.
-    * apply Eq.
-    * apply H1.
+  rewrite <- app_assoc.
+  apply MStarApp; try assumption.
+  apply IH2; assumption.
 Qed.
 
 (* ================================================================= *)
@@ -431,7 +429,7 @@ Qed.
     Prove that 100 is even. Your proof script should be quite short. *)
 
 Theorem ev100: ev 100.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. repeat constructor. Qed.
 
 (** [] *)
 
