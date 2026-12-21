@@ -183,11 +183,15 @@ Theorem andb_eq_orb :
   forall (b c : bool),
   (andb b c = orb b c) ->
   b = c.
-Proof. (* FILL IN HERE *) Admitted.
+Proof.
+  destruct b; destruct c; intro h; try reflexivity; discriminate h.
+Qed.
 
 Theorem add_assoc : forall n m p : nat,
     n + (m + p) = (n + m) + p.
-Proof. (* FILL IN HERE *) Admitted.
+Proof.
+  induction n as [| n' IHn]; intros m p; simpl; try reflexivity; auto.
+Qed.
 
 Fixpoint nonzeros (lst : list nat) :=
   match lst with
