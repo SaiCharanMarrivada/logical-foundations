@@ -1,0 +1,20 @@
+(lang dune 3.23)
+
+(name imp_parser)
+
+(generate_opam_files true)
+
+(source
+ (github SaiCharanMarrivada/logical-foundations))
+
+(authors "Sai Charan Marrivada")
+
+(package
+ (name imp_parser)
+ (synopsis "A hand-written parser for Imp")
+ (description
+  "A lexer and recursive-descent parser for Imp, the small imperative language from Software Foundations. Arithmetic expressions use precedence climbing.")
+ (depends
+  (ocaml
+   (>= 4.14))
+  (ounit2 :with-test)))
