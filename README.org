@@ -3,11 +3,6 @@
 Working through [[https://softwarefoundations.cis.upenn.edu/lf-current/index.html][Logical Foundations]]
 in Rocq 9.2. The book's own description of these files is in [[file:README][README]].
 
-#+begin_quote
-*Keep this repository private.* The Preface asks readers not to post
-solutions anywhere public, especially where search engines can find them.
-#+end_quote
-
 * Progress
 
 Chapters 1–5 were ticked when this repository was created on
