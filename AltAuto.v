@@ -1988,7 +1988,16 @@ Qed.
     to expand it to handle conjunctions, negations, bi-implications,
     and [nor]. *)
 
-(* Ltac nor_intuition := ... *)
+Ltac nor_intuition :=
+  repeat match goal with
+  | [ |- forall _,  _ ] => intros
+  | [ |- _ /\ _ ] => split; auto 
+  | [ |- _ <-> _ ] => split; auto
+  | [ |- nor _ _ ] => constructor
+  | [ h: nor _ _ |- _ ] => destruct h; auto
+  | [ |- ~?h ] => unfold not; intros; auto
+  | [ h: _ /\  _ |- _ ] => destruct h; auto
+  end; try assumption.
 
 (** Each of the three theorems below, and many others involving these
     logical connectives, should be provable with just
@@ -1996,15 +2005,15 @@ Qed.
 
 Theorem nor_comm' : forall (P Q : Prop),
     nor P Q <-> nor Q P.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. nor_intuition. Qed.
 
 Theorem nor_not' : forall (P : Prop),
     nor P P <-> ~P.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. nor_intuition. Qed.
 
 Theorem nor_not_and' : forall (P Q : Prop),
     nor P Q -> ~ (P /\ Q).
-Proof. (* FILL IN HERE *) Admitted.
+Proof. nor_intuition. Qed.
 (* Do not modify the following line: *)
 Definition manual_grade_for_nor_intuition : option (nat*string) := None.
 (** [] *)
