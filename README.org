@@ -1,0 +1,78 @@
+#+title: Software Foundations, Vol. 1: Logical Foundations (my solutions)
+
+Working through [[https://softwarefoundations.cis.upenn.edu/lf-current/index.html][Logical Foundations]]
+in Rocq 9.2. The book's own description of these files is in [[file:README][README]].
+
+#+begin_quote
+*Keep this repository private.* The Preface asks readers not to post
+solutions anywhere public, especially where search engines can find them.
+#+end_quote
+
+* Progress
+
+Chapters 1–5 were ticked when this repository was created on
+2026-11-18; they were finished between 2026-11-14 and then, exact
+dates not recorded.
+
+** DONE 1. Basics: Functional Programming in Rocq
+** DONE 2. Induction: Proof by Induction
+** DONE 3. Lists: Working with Structured Data
+** DONE 4. Poly: Polymorphism and Higher-Order Functions
+** DONE 5. Tactics: More Basic Tactics
+** DONE 6. Logic: Logic in Rocq
+   CLOSED: [2026-11-18 Wed 12:59]
+** TODO 7. IndProp: Inductively Defined Propositions
+** DONE 8. Maps: Total and Partial Maps
+   CLOSED: [2026-11-26 Thu 18:02]
+** DONE 9. ProofObjects: The Curry-Howard Correspondence
+   CLOSED: [2026-11-26 Thu 20:41]
+** DONE 10. IndPrinciples: Induction Principles
+   CLOSED: [2026-11-27 Fri 21:57]
+** DONE 11. CurryHoward: A Formal Development of the Curry-Howard Correspondence
+   CLOSED: [2026-12-03 Thu 13:05]
+** DONE 12. Rel: Properties of Relations
+   CLOSED: [2026-11-29 Sun 15:27]
+** DONE 13. Imp: Simple Imperative Programs
+   CLOSED: [2026-12-07 Mon 21:55]
+** DONE 14. ImpParser: Lexing and Parsing in Rocq
+   CLOSED: [2026-12-10 Thu 18:06]
+** DONE 15. ImpCEvalFun: An Evaluation Function for Imp
+   CLOSED: [2026-12-15 Tue 18:58]
+** DONE 16. Extraction: Extracting OCaml from Rocq
+   CLOSED: [2026-12-16 Wed 15:11]
+** DONE 17. Auto: More Automation
+   CLOSED: [2026-12-21 Mon 02:01]
+** DONE 18. AltAuto: A Streamlined Treatment of Automation
+   CLOSED: [2026-12-22 Tue 13:25]
+
+* Build and grade a chapter
+
+Rocq 9.2 has no ~coqc~; use ~rocq compile~. Compile chapters in order,
+since each one loads the compiled previous chapter.
+
+#+begin_src sh
+rocq compile -Q . LF Logic.v && rocq compile -Q . LF LogicTest.v
+#+end_src
+
+
+In the grader output, every exercise should read
+=Closed under the global context=. Watch for =Missing=, =Type: wrong=,
+or axioms other than the allowed ones (an ~Admitted~ shows up as an axiom).
+
+Remaining placeholders in a chapter:
+
+#+begin_src sh
+grep -n 'Admitted\.' Logic.v
+#+end_src
+
+* Revision material
+
+- *Slides:* =RevisionSlides/RevisionSlides.tex= (Beamer; STIX Two + Lilex).
+  Build with ~lualatex RevisionSlides.tex~ twice, inside =RevisionSlides/=.
+- *HTML notes with my proofs:*
+
+  #+begin_src sh
+  mkdir -p MyNotes && rocq doc --html --toc -Q . LF -d MyNotes Basics.v Induction.v Lists.v Poly.v Tactics.v Logic.v
+  #+end_src
+
+Both outputs are git-ignored; rebuild them from source.
