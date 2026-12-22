@@ -59,13 +59,3 @@ Remaining placeholders in a chapter:
 #+begin_src sh
 grep -n 'Admitted\.' Logic.v
 #+end_src
-
-* Revision material
-
-- *HTML notes with my proofs:*
-
-  #+begin_src sh
-  mkdir -p MyNotes && rocq doc --html --toc -Q . LF -d MyNotes Basics.v Induction.v Lists.v Poly.v Tactics.v Logic.v
-  #+end_src
-
-The output is git-ignored; rebuild it from source.
