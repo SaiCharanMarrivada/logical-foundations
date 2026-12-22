@@ -644,10 +644,30 @@ Proof.
   induction Hmatch
     as [ | x | s1 re1 s2 re2 Hmatch1 IH1 Hmatch2 IH2
        | s1 re1 re2 Hmatch IH | s2 re1 re2 Hmatch IH
-       | re | s1 s2 re Hmatch1 IH1 Hmatch2 IH2 ].
-  - intro h. inversion h.
-  - simpl. lia.
-  - admit.
+       | re | s1 s2 re Hmatch1 IH1 Hmatch2 IH2 ]; simpl; rewrite ?app_length; try lia.
+  - intro h. apply plus_le_cases in h. destruct h as [h | h].
+    + destruct (IH1 h) as [s3 [s4 [s5 [h1 [h2 [h3 h4]]]]]].
+      exists s3, s4, (s5 ++ s2). repeat split; auto; try lia.
+      * rewrite h1. rewrite <- (app_assoc _ s3 _ s2). 
+        rewrite (app_assoc _ s4 s5 s2). reflexivity.
+      * intro m. specialize (h4 m).
+        rewrite app_assoc in h4.
+        rewrite app_assoc, app_assoc; auto using MApp.
+    + pose proof (lt_ge_cases (length s1) (pumping_constant re1)) as h1.
+      destruct h1 as [h1 | h1].
+      * destruct (IH2 h) as [s3 [s4 [s5 [h2 [h3 [h4 h5]]]]]].
+        exists (s1 ++ s3), s4, s5. rewrite app_length.
+        repeat split; try assumption; try lia.
+        -- rewrite h2, app_assoc. reflexivity.
+        -- intro m. specialize (h5 m). rewrite <- (app_assoc _ s1 s3 _). 
+           apply MApp with (s1 := s1); assumption.
+      * destruct (IH1 h1) as [s3 [s4 [s5 [h2 [h3 [h4 h5]]]]]].
+        exists s3, s4, (s5 ++ s2). repeat split; try assumption; try lia.
+        -- rewrite h2. rewrite <- app_assoc. rewrite (app_assoc _ s4 s5 s2). reflexivity.
+        -- intro m. specialize (h5 m). rewrite app_assoc in h5.
+           rewrite (app_assoc _ s3 _ (s5 ++ s2)).
+           rewrite (app_assoc _ _ s5 s2).
+           apply MApp with (s2 := s2); assumption.
   - simpl. intro h. apply plus_le in h. destruct h as [h _].
     specialize (IH h).
     destruct IH as [s2 [s3 [s4 [h1 [h2 [h3 h4]]]]]].
@@ -657,22 +677,32 @@ Proof.
     destruct IH as [s1 [s3 [s4 [h1 [h2 [h3 h4]]]]]].
     exists s1, s3, s4. repeat split; auto using MUnionR; lia.
   - simpl. intro h. pose proof (pumping_constant_ge_1 _ re). lia. 
-  - simpl. rewrite app_length. intro h. simpl in IH2.
-    assert (h1: forall n m, (n = 0) \/ (n <> 0 /\ m < n) \/ n <= m) by lia.
+  - simpl. intro h. simpl in IH2.
+    assert (h1: forall n m, (n = 0) \/ (n <> 0 /\ n < m) \/ m <= n) by lia.
     specialize (h1 (length s1) (pumping_constant re)).
     destruct h1 as [h1 | [h1 | h1]].
-    + admit.
-    + destruct h1 as [h1 h4].
-      assert (h3: length s1 <> 0 -> s1 <> []).
-      { intros h2 h3. rewrite h3 in h2. apply h2. reflexivity. }
-      exists [], s1, s2.
+    + rewrite h1 in h. simpl in h.
+      specialize (IH2 h).
+      destruct IH2 as [s3 [s4 [s5 [h2 [h3 [h4 h5]]]]]].
+      exists (s1 ++ s3), s4, s5. rewrite app_length, h1.
+      repeat split; try assumption.
+      * rewrite h2, app_assoc. reflexivity.
+      * intro m. specialize (h5 m).
+        rewrite <- (app_assoc _ s1 s3).
+        apply MStarApp with (s1 := s1); assumption.
+    + destruct h1 as [h1 h2].
+      exists [], s1, s2. repeat split; simpl; try lia. 
+      * intro h3. rewrite h3 in h1. apply h1. reflexivity.
+      * intro m. apply napp_star; assumption.
     + specialize (IH1 h1).
       destruct IH1 as [s3 [s4 [s5 [h2 [h3 [h4 h5]]]]]].
-      exists s3, s4, (s5 ++ s2). repeat split; auto; try lia.
-      * rewrite h2. rewrite <- (app_assoc _ s3 _ s2), (app_assoc _ s4 _ s2). reflexivity.
-      * intro m. specialize (h5 m). Set Printing Parentheses.
-        rewrite app_assoc. rewrite app_assoc.
-        apply MStarApp; rewrite <- ?app_assoc; try assumption. 
+      exists s3, s4, (s5 ++ s2). repeat split; try assumption.
+      * rewrite h2. rewrite <- (app_assoc _ s3 _ s2).
+        rewrite (app_assoc _ s4 s5 s2). reflexivity.
+      * intro m. specialize (h5 m).
+        rewrite (app_assoc _ _ s5 s2).
+        rewrite (app_assoc _ s3 _ s2).
+        apply MStarApp; assumption.
 Qed.
 (* Do not modify the following line: *)
 Definition manual_grade_for_pumping_redux_strong : option (nat*string) := None.
@@ -1271,21 +1301,21 @@ Qed.
 
 Theorem cons_equal : forall {X} (n m: X) (l: list X),
     n = m -> n :: l = m :: l.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. congruence. Qed.
 
 Theorem plus_le_cancel_r : forall n m p : nat,
     n + p <= m + p -> n <= m.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. lia. Qed.
 
 Theorem no_half : forall n,
     2 * n <> 1.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. lia. Qed.
 
 Theorem pair_equal : forall {X} (a b c d: X) (e: X * X),
     (a, (b, c)) = (d, e) ->
     e = (d, c) ->
     b = d.
-Proof. (* FILL IN HERE *) Admitted.
+Proof. congruence. Qed.
 (** [] *)
 
 
