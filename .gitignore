@@ -12,12 +12,5 @@ Makefile.coq.conf
 # Generated revision notes (regenerate with rocq doc; see README.md)
 MyNotes/
 
-# LaTeX build output for the revision deck (track only the .tex)
-RevisionSlides/*.aux
-RevisionSlides/*.log
-RevisionSlides/*.nav
-RevisionSlides/*.out
-RevisionSlides/*.snm
-RevisionSlides/*.toc
-RevisionSlides/*.vrb
-RevisionSlides/*.pdf
+# Revision slides (local only)
+RevisionSlides/

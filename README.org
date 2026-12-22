@@ -62,12 +62,10 @@ grep -n 'Admitted\.' Logic.v
 
 * Revision material
 
-- *Slides:* =RevisionSlides/RevisionSlides.tex= (Beamer; STIX Two + Lilex).
-  Build with ~lualatex RevisionSlides.tex~ twice, inside =RevisionSlides/=.
 - *HTML notes with my proofs:*
 
   #+begin_src sh
   mkdir -p MyNotes && rocq doc --html --toc -Q . LF -d MyNotes Basics.v Induction.v Lists.v Poly.v Tactics.v Logic.v
   #+end_src
 
-Both outputs are git-ignored; rebuild them from source.
+The output is git-ignored; rebuild it from source.
