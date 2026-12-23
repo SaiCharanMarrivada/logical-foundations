@@ -1202,11 +1202,7 @@ Proof. reflexivity. Qed.
 Theorem option_elim_hd : forall (l:natlist) (default:nat),
   hd default l = option_elim default (hd_error l).
 Proof.
-  exact (fun l default =>
-    match l with
-    | [] => eq_refl
-    | h :: t => eq_refl
-    end).
+  intros l default; destruct l; reflexivity.
 Qed.
 (** [] *)
 
