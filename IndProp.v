@@ -3417,15 +3417,26 @@ Lemma star_ne : forall (a : ascii) s re,
   a :: s =~ Star re <->
   exists s0 s1, s = s0 ++ s1 /\ a :: s0 =~ re /\ s1 =~ Star re.
 Proof.
-  split.
-  - admit.
+  intros a s re. split.
+  - intro h.
+    remember (Star re) as re' eqn:h1.
+    remember (a :: s) as s' eqn:h2.
+    generalize dependent s.
+    induction h as [| | | | | | s1 s2 re0 h3 ih1 h4 ih2]; try discriminate h1.
+    + intros s h2. discriminate h2.
+    + intros s h2.
+      specialize (ih2 h1).
+      destruct s1 as [| x s1'].
+      * apply ih2; assumption.
+      * simpl in h2. inversion h2; subst.
+        exists s1', s2. inversion h1; subst. repeat split; assumption.
   - intro h.
     destruct h as [s0 [s1 [h1 [h2 h3]]]].
     pose proof (MStarApp _ _ _ h2 h3) as h4.
     simpl in h4.
     rewrite <- h1 in h4.
     assumption.
-Admitted.
+Qed.
 (** [] *)
 
 (** The definition of our regex matcher will include two fixpoint
