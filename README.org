@@ -9,35 +9,35 @@ Chapters 1–5 were ticked when this repository was created on
 2026-11-18; they were finished between 2026-11-14 and then, exact
 dates not recorded.
 
-** DONE 1. Basics: Functional Programming in Rocq
-** DONE 2. Induction: Proof by Induction
-** DONE 3. Lists: Working with Structured Data
-** DONE 4. Poly: Polymorphism and Higher-Order Functions
-** DONE 5. Tactics: More Basic Tactics
-** DONE 6. Logic: Logic in Rocq
+** DONE 1. [[file:Basics.v][Basics]]: Functional Programming in Rocq
+** DONE 2. [[file:Induction.v][Induction]]: Proof by Induction
+** DONE 3. [[file:Lists.v][Lists]]: Working with Structured Data
+** DONE 4. [[file:Poly.v][Poly]]: Polymorphism and Higher-Order Functions
+** DONE 5. [[file:Tactics.v][Tactics]]: More Basic Tactics
+** DONE 6. [[file:Logic.v][Logic]]: Logic in Rocq
    CLOSED: [2026-11-18 Wed 12:59]
-** TODO 7. IndProp: Inductively Defined Propositions
-** DONE 8. Maps: Total and Partial Maps
+** TODO 7. [[file:IndProp.v][IndProp]]: Inductively Defined Propositions
+** DONE 8. [[file:Maps.v][Maps]]: Total and Partial Maps
    CLOSED: [2026-11-26 Thu 18:02]
-** DONE 9. ProofObjects: The Curry-Howard Correspondence
+** DONE 9. [[file:ProofObjects.v][ProofObjects]]: The Curry-Howard Correspondence
    CLOSED: [2026-11-26 Thu 20:41]
-** DONE 10. IndPrinciples: Induction Principles
+** DONE 10. [[file:IndPrinciples.v][IndPrinciples]]: Induction Principles
    CLOSED: [2026-11-27 Fri 21:57]
-** DONE 11. CurryHoward: A Formal Development of the Curry-Howard Correspondence
+** DONE 11. [[file:CurryHoward.v][CurryHoward]]: A Formal Development of the Curry-Howard Correspondence
    CLOSED: [2026-12-03 Thu 13:05]
-** DONE 12. Rel: Properties of Relations
+** DONE 12. [[file:Rel.v][Rel]]: Properties of Relations
    CLOSED: [2026-11-29 Sun 15:27]
-** DONE 13. Imp: Simple Imperative Programs
+** DONE 13. [[file:Imp.v][Imp]]: Simple Imperative Programs
    CLOSED: [2026-12-07 Mon 21:55]
-** DONE 14. ImpParser: Lexing and Parsing in Rocq
+** DONE 14. [[file:ImpParser.v][ImpParser]]: Lexing and Parsing in Rocq
    CLOSED: [2026-12-10 Thu 18:06]
-** DONE 15. ImpCEvalFun: An Evaluation Function for Imp
+** DONE 15. [[file:ImpCEvalFun.v][ImpCEvalFun]]: An Evaluation Function for Imp
    CLOSED: [2026-12-15 Tue 18:58]
-** DONE 16. Extraction: Extracting OCaml from Rocq
+** DONE 16. [[file:Extraction.v][Extraction]]: Extracting OCaml from Rocq
    CLOSED: [2026-12-16 Wed 15:11]
-** DONE 17. Auto: More Automation
+** DONE 17. [[file:Auto.v][Auto]]: More Automation
    CLOSED: [2026-12-21 Mon 02:01]
-** DONE 18. AltAuto: A Streamlined Treatment of Automation
+** DONE 18. [[file:AltAuto.v][AltAuto]]: A Streamlined Treatment of Automation
    CLOSED: [2026-12-22 Tue 13:25]
 
 * Build and grade a chapter

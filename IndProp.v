@@ -3120,7 +3120,6 @@ Qed.
 
      forall l, l = rev l -> pal l.
 *)
-
 Theorem palindrome_converse: forall {X: Type} (l: list X),
     l = rev l -> pal l.
 Proof.
