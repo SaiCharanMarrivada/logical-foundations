@@ -3120,6 +3120,7 @@ Qed.
 
      forall l, l = rev l -> pal l.
 *)
+
 Theorem palindrome_converse: forall {X: Type} (l: list X),
     l = rev l -> pal l.
 Proof.
@@ -3213,12 +3214,37 @@ Definition manual_grade_for_check_repeats : option (nat*string) := None.
     go through _without_ assuming that [In] is decidable; if you
     manage to do this, you will not need the [excluded_middle]
     hypothesis. *)
+
+From Stdlib Require Import Lia.
+
 Theorem pigeonhole_principle: excluded_middle ->
   forall (X:Type) (l1  l2:list X),
   (forall x, In x l1 -> In x l2) ->
   length l2 < length l1 ->
   repeats l1.
 Proof.
+  intros h X l1.
+  induction l1 as [| x xs ih].
+  + intros l2 h1 h2.
+    inversion h2.
+  + intros l2 h1 h2.
+    simpl in h1.
+    pose proof (h1 x ltac:(left; reflexivity)) as h3.
+    apply in_split in h3.
+    destruct h3 as [l1 [l3 h3]].
+    assert (h4: In x xs \/ forall y, In y xs -> In y (l1 ++ l3)) by admit.
+    destruct h4 as [h4 | h4].
+    - constructor. assumption.
+    - rewrite h3 in h2.
+      assert (length (l1 ++ l3) < length xs).
+      {
+        rewrite app_length.
+        rewrite app_length in h2.
+        simpl in h2.
+        lia.
+      }
+      specialize (ih _ h4 ltac:(assumption)).
+      apply r_rest. assumption.
 Admitted.
 (** [] *)
 
